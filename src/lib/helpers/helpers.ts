@@ -5,68 +5,9 @@ import { fetchDictionary } from './dict'
 
 export type SolNodeEntry = { value: string; enemy?: string; type?: string }
 
-let solNodesCache: Record<string, SolNodeEntry> | null = null
-
-// Helper to clear cache (useful for testing)
-export function clearSolNodesCache() {
-  solNodesCache = null
-}
-
 export async function fetchSolNodes(): Promise<Record<string, SolNodeEntry>> {
-  if (solNodesCache && Object.keys(solNodesCache).length > 0)
-    return solNodesCache
-
-  // Use HTTP fetch for both client and server since the file is in public/
-  // This avoids filesystem access issues in Vite SSR/edge runtime environments
-  try {
-    // Determine the base URL based on environment
-    let url = '/data/nodes.json'
-
-    if (typeof process !== 'undefined' && process.versions?.node) {
-      const baseCandidates = [
-        process.env.PUBLIC_BASE_URL,
-        process.env.SITE_URL,
-        process.env.URL,
-        process.env.DEPLOY_URL,
-        process.env.DEPLOY_PRIME_URL,
-        process.env.NETLIFY_SITE_URL,
-      ].filter((value): value is string => typeof value === 'string')
-
-      const envBase = baseCandidates.length > 0 ? baseCandidates[0] : undefined
-
-      if (envBase) {
-        url = `${envBase.replace(/\/$/, '')}/data/nodes.json`
-      } else if (process.env.NETLIFY_DEV === 'true') {
-        const devPort = process.env.NETLIFY_DEV_PORT || '8888'
-        url = `http://localhost:${devPort}/data/nodes.json`
-      } else {
-        const port = process.env.PORT || process.env.VITE_PORT || '3000'
-        url = `http://localhost:${port}/data/nodes.json`
-      }
-    }
-
-    const res = await fetch(url)
-
-    if (!res.ok) {
-      console.warn(
-        `Failed to fetch nodes.json: ${res.status} ${res.statusText}`,
-      )
-      return {}
-    }
-
-    const parsed = (await res.json()) as Record<string, SolNodeEntry>
-
-    // Only cache if we successfully loaded data
-    if (parsed && Object.keys(parsed).length > 0) {
-      solNodesCache = parsed
-      return parsed
-    }
-
-    return {}
-  } catch (error) {
-    console.warn('Failed to fetch nodes.json:', error)
-    return {}
-  }
+  const { default: nodes } = await import('../../../public/data/nodes.json')
+  return nodes
 }
 
 export async function resolveNodeLabel(code?: any): Promise<string> {
