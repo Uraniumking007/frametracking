@@ -17,7 +17,8 @@ async function resolveAlertData(alerts: any[]): Promise<any[]> {
           : description;
 
         // Resolve node/location
-        const nodeLabel = alert.Node ? await resolveNodeLabel(alert.Node) : "";
+        const node = alert.MissionInfo?.location || alert.MissionInfo?.Node || alert.Node;
+        const nodeLabel = node ? await resolveNodeLabel(node) : "";
 
         // Resolve faction
         const faction = alert.MissionInfo?.faction

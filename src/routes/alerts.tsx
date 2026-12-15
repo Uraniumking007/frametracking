@@ -9,9 +9,9 @@ import { AlertTriangle, Clock, Gift, MapPin } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import {
   resolveMissionType,
-  resolveNodeLabel,
   safeText,
 } from '@/lib/helpers/helpers'
+import { useNodeLabel } from '@/lib/helpers/node-resolver'
 import { useResolvedItemNames } from '@/lib/helpers/resolveItems'
 
 export const Route = createFileRoute('/alerts')({
@@ -64,34 +64,6 @@ function AlertsPage() {
       </div>
     </div>
   )
-}
-
-function useResolvedNodeLabel(location: string) {
-  const [resolvedLabel, setResolvedLabel] = React.useState<string>(location)
-  const [isLoading, setIsLoading] = React.useState(false)
-  React.useEffect(() => {
-    if (!location) {
-      setResolvedLabel('—')
-      return
-    }
-    let mounted = true
-    const run = async () => {
-      setIsLoading(true)
-      try {
-        const label = await resolveNodeLabel(location)
-        if (mounted) setResolvedLabel(label)
-      } catch {
-        if (mounted) setResolvedLabel(location)
-      } finally {
-        if (mounted) setIsLoading(false)
-      }
-    }
-    run()
-    return () => {
-      mounted = false
-    }
-  }, [location])
-  return { resolvedLabel, isLoading }
 }
 
 function useAlertRewards(alert: Alert) {
@@ -177,10 +149,10 @@ function AlertsList({ data }: { data: Alert[] }) {
 function AlertRow({ alert }: { alert: Alert }) {
   const { rewardText, isLoading: rewardsLoading } = useAlertRewards(alert)
   const { expiresText, isExpiringSoon } = useAlertExpiration(alert)
-  const rawLocation =
-    safeText(alert.MissionInfo.location) || alert.MissionInfo.location || ''
-  const { resolvedLabel: resolvedLocation, isLoading: locationLoading } =
-    useResolvedNodeLabel(rawLocation)
+  const rawLocation = alert.MissionInfo.location || alert.MissionInfo.Node || alert.Node
+  const location = useNodeLabel(alert.resolvedNodeLabel ? undefined : rawLocation)
+  const resolvedLocation = alert.resolvedNodeLabel || location.data || '—'
+  const locationLoading = location.isLoading
   const locationText = React.useMemo(() => {
     const missionType =
       resolveMissionType(alert.MissionInfo.missionType) || 'Unknown Mission'

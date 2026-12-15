@@ -50,55 +50,19 @@ export async function fetchFissures(
   const rows = await getJson<Fissure[]>(
     `/api/warframe/fissures?platform=${platform}&type=${type}`,
   )
-  // Enrich with resolved node label and time remaining client-side
-  const computeTimeLeft = (expiry?: string | number): string | undefined => {
-    try {
-      const exp = expiry ? new Date(expiry) : undefined
-      if (!exp || isNaN(exp.getTime())) return undefined
-      const diffMs = exp.getTime() - Date.now()
-      if (diffMs <= 0) return 'Expired'
-      const mins = Math.floor(diffMs / 60000)
-      const secs = Math.floor((diffMs % 60000) / 1000)
-      const mm = Math.max(0, mins)
-      const ss = Math.max(0, secs)
-      return `${mm}m ${ss}s`
-    } catch {
-      return undefined
-    }
-  }
-
-  try {
-    const { resolveNodeLabel, safeText } = await import('@/lib/helpers/helpers')
-    const enriched = await Promise.all(
-      rows.map(async (r) => {
-        try {
-          const nodeLabel = await resolveNodeLabel(r.node)
-          const timeLeft = computeTimeLeft(r.expiry)
-          return {
-            ...r,
-            resolvedNodeLabel:
-              nodeLabel || safeText(r.node) || r.node || 'Unknown Node',
-            timeLeft,
-          }
-        } catch {
-          // If resolution fails for individual row, still set fallback
-          return {
-            ...r,
-            resolvedNodeLabel: safeText(r.node) || r.node || 'Unknown Node',
-            timeLeft: computeTimeLeft(r.expiry),
-          }
-        }
-      }),
-    )
-    return enriched
-  } catch {
-    // Fallback: ensure every row has resolvedNodeLabel even if bulk enrichment fails
-    return rows.map((r) => ({
-      ...r,
-      resolvedNodeLabel: r.node || 'Unknown Node',
-      timeLeft: computeTimeLeft(r.expiry),
-    }))
-  }
+  const now = Date.now()
+  return rows.map((row) => {
+    const expiry = typeof row.expiry === 'number' || /^\d+$/.test(row.expiry)
+      ? Number(row.expiry)
+      : Date.parse(row.expiry)
+    const remaining = expiry - now
+    const timeLeft = !Number.isFinite(remaining)
+      ? undefined
+      : remaining <= 0
+        ? 'Expired'
+        : `${Math.floor(remaining / 60_000)}m ${Math.floor((remaining % 60_000) / 1_000)}s`
+    return { ...row, timeLeft }
+  })
 }
 
 export function sortFissuresByTier(

@@ -263,12 +263,10 @@ const AlertRow = memo(function AlertRow({ alert }: AlertRowProps) {
   const { rewardText, isLoading: rewardsLoading } = useAlertRewards(alert)
   const { expiresText, isExpiringSoon } = useAlertExpiration(alert)
 
-  const rawLocation =
-    safeText(alert.MissionInfo.location) || alert.MissionInfo.location
-  const {
-    data: resolvedLocation = rawLocation || "—",
-    isLoading: locationLoading,
-  } = useNodeLabel(rawLocation);
+  const rawLocation = alert.MissionInfo.location || alert.MissionInfo.Node || alert.Node
+  const location = useNodeLabel(alert.resolvedNodeLabel ? undefined : rawLocation)
+  const resolvedLocation = alert.resolvedNodeLabel || location.data || '—'
+  const locationLoading = location.isLoading
 
   const locationText = useMemo(() => {
     const missionType =

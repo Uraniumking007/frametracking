@@ -10,29 +10,20 @@ export async function fetchSolNodes(): Promise<Record<string, SolNodeEntry>> {
   return nodes
 }
 
-export async function resolveNodeLabel(code?: any): Promise<string> {
-  const raw = safeText(code) ?? (code != null ? String(code) : "");
-  if (!raw) return "—";
-  const normalized = normalizeNodeCode(raw);
-  const lookupKey = normalized || raw;
-  const dict = await fetchSolNodes();
+export async function resolveNodeLabel(code?: unknown): Promise<string> {
+  const raw = safeText(code)?.trim()
+  if (!raw) return '—'
 
-  // Try lookup with normalized key
-  let label = dict[lookupKey]?.value || dict[raw]?.value;
+  const normalized = normalizeNodeCode(raw)
+  const nodes = await fetchSolNodes()
+  const label = nodes[normalized]?.value || nodes[raw]?.value
+  const isNodeCode = /^[a-z]*node[A-Za-z0-9_]*\d+$/i
 
-  // If not found and it's a HexNode, try to provide a better fallback
-  if (!label && lookupKey.startsWith("HexNode")) {
-    // Hex nodes are typically locations in The Hex (1999 mode)
-    // Try to extract meaningful info from the node code
-    const hexNodeNum = lookupKey.replace(/^HexNode/i, "");
-    if (hexNodeNum) {
-      label = `Hex Node ${hexNodeNum}`;
-    } else {
-      label = "The Hex";
-    }
-  }
-
-  return label || raw;
+  if (label && !isNodeCode.test(label)) return label
+  if (/^TauNode/i.test(raw)) return 'Unknown Tau location'
+  if (/^HexNode/i.test(raw)) return 'Unknown Höllvania location'
+  if (isNodeCode.test(raw)) return 'Unknown location'
+  return raw
 }
 
 export async function resolveNodeMeta(
