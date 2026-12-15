@@ -75,7 +75,7 @@ export const AlertsCard = memo(function AlertsCard(props: {
                   data={alerts.data}
                 />
               ) : (
-                <AlertsTable isLoading={alerts.isLoading} data={alerts.data} />
+                <AlertsTable isLoading={alerts.isLoading} data={alerts.data} limit={2} />
               )}
             </div>
           </div>

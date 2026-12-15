@@ -50,6 +50,7 @@ export function NormalFissuresCard() {
           <div className="flex justify-center">
             <div className="w-full max-w-full">
               <NormalFissuresContent
+                limit={4}
                 isLoading={fissuresQuery.isLoading}
                 data={fissuresQuery.data}
               />

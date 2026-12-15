@@ -35,9 +35,25 @@ export function ExpandableCard({
   }, [open])
 
   return (
-    <div className="relative">
-      <div className="group cursor-pointer" onClick={() => setOpen(true)}>
+    <div className="relative min-w-0" data-slot="expandable-card">
+      <div
+        data-slot="expandable-preview"
+        className="group cursor-pointer"
+        onClick={(event) => {
+          if (event.target instanceof Element && event.target.closest('a, button, input, label, select, summary, textarea')) return
+          setOpen(true)
+        }}
+      >
         {children}
+        <button
+          type="button"
+          data-slot="expandable-details"
+          className="hidden text-xs font-medium text-slate-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+          aria-label={`View details for ${title}`}
+          onClick={() => setOpen(true)}
+        >
+          View details <span aria-hidden="true">↗</span>
+        </button>
       </div>
       {open && (
         <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">

@@ -23,7 +23,6 @@ interface SortieCardProps {
 interface SortieRowProps {
   variant: SortieVariant;
   index: number;
-  isExpanded: boolean;
   sortieData?: SortieResponse;
 }
 
@@ -167,7 +166,6 @@ const SortieTable = memo(function SortieTable({
           key={`${variant.node}-${index}`}
           variant={variant}
           index={index}
-          isExpanded={false}
           sortieData={data}
         />
       ))}
@@ -194,7 +192,6 @@ function useSortieExpiration(data?: SortieResponse) {
 const SortieRow = memo(function SortieRow({
   variant,
   index,
-  isExpanded,
   sortieData,
 }: SortieRowProps) {
   const { expiresText, isExpiringSoon } = useSortieExpiration(sortieData);
@@ -203,9 +200,15 @@ const SortieRow = memo(function SortieRow({
     return resolveMissionType(variant.missionType) || variant.missionType;
   }, [variant.missionType]);
 
+  const rawModifier = safeText(variant.modifierType)
+  const modifier = rawModifier?.startsWith('SORTIE_MODIFIER_')
+    ? rawModifier.slice('SORTIE_MODIFIER_'.length).toLowerCase()
+        .replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+    : rawModifier
+
   const locationText = useMemo(() => {
     const nodeLabel =
-      (variant as any).resolvedNodeLabel || variant.node || "Unknown Node";
+      variant.resolvedNodeLabel || variant.node || "Unknown Node";
     return `${nodeLabel} • ${missionTypeText}`;
   }, [variant, missionTypeText]);
 
@@ -226,26 +229,10 @@ const SortieRow = memo(function SortieRow({
               {locationText}
             </div>
           </div>
-          {safeText(variant.modifierType) && (
-            <div className="flex items-center gap-2 mb-2">
-              <Shield className="w-3 h-3 text-blue-400 flex-shrink-0" />
-              <div className="relative flex-shrink-0">
-                <Badge
-                  variant="secondary"
-                  className={`bg-blue-500/10 text-blue-200 border-blue-400/20 text-xs ${isExpanded ? "cursor-help" : ""}`}
-                  title={
-                    isExpanded ? safeText(variant.modifierType) : undefined
-                  }
-                >
-                  {safeText(variant.modifierType)}
-                </Badge>
-                {isExpanded && safeText(variant.modifierType) && (
-                  <div className="absolute bottom-full left-0 mb-3 px-3 py-2 bg-slate-900 text-slate-200 text-xs rounded-lg border border-slate-600 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-normal break-words z-50 shadow-xl w-64 max-w-[calc(100vw-4rem)]">
-                    {safeText(variant.modifierType)}
-                    <div className="absolute top-full left-4 border-4 border-transparent border-t-slate-600"></div>
-                  </div>
-                )}
-              </div>
+          {modifier && (
+            <div className="mb-2 flex items-start gap-2 text-xs text-blue-200">
+              <Shield className="mt-0.5 size-3 shrink-0 text-blue-400" />
+              <span>{modifier}</span>
             </div>
           )}
           <div className="flex items-center justify-between">

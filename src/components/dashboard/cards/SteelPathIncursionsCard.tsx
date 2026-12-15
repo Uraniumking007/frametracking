@@ -68,7 +68,7 @@ export function SteelPathIncursionsCard({ full = false }: { full?: boolean }) {
           ) : spIncursions.data && spIncursions.data.length > 0 ? (
             <IncursionsList
               data={spIncursions.data ?? []}
-              limit={full ? undefined : spIncursions.data?.length || 0}
+              limit={full ? undefined : 3}
             />
           ) : (
             <div className="text-slate-400 text-sm text-center py-4">

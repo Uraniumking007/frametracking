@@ -64,7 +64,7 @@ export function NewsCard({ platform }: { platform: Platform }) {
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredNews.slice(0, 5).map((n: any) => (
+              {filteredNews.slice(0, 3).map((n: any) => (
                 <div
                   key={n.id}
                   className="flex items-start gap-3 p-2 rounded-lg bg-slate-700/30 hover:bg-slate-700/50 transition-colors"

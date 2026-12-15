@@ -180,7 +180,7 @@ const ArbitrationContent = React.memo(function ArbitrationContent({
 
           const upcomingRotations = rotations
             .filter((x) => x.ts > now)
-            .slice(0, 6)
+            .slice(0, 3)
 
           // Process rotations in parallel
           const resolutionPromises = upcomingRotations.map(

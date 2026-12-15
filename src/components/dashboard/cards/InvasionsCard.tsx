@@ -41,7 +41,7 @@ export function InvasionsCard({ full = false }: { full?: boolean }) {
           ) : full ? (
             <InvasionsExpanded isLoading={false} data={invasions.data} />
           ) : (
-            <InvasionsList items={invasions.data} limit={5} />
+            <InvasionsList items={invasions.data} limit={2} />
           )}
         </CardContent>
       </Card>

@@ -48,7 +48,7 @@ export function EventsCard({ full = false }: { full?: boolean }) {
             ) : full ? (
               <EventsExpanded isLoading={false} data={events.data} />
             ) : (
-              <EventsList items={events.data} limit={3} />
+              <EventsList items={events.data} limit={1} />
             )}
           </div>
         </CardContent>

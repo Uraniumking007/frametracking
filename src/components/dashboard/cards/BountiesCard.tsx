@@ -98,7 +98,7 @@ export function BountiesCard({ full = false }: { full?: boolean }) {
             <BountiesList
               bounties={bounties.data}
               difficulty={difficulty}
-              limit={3}
+              limit={2}
             />
           )}
         </CardContent>
@@ -287,10 +287,10 @@ function BountiesList({
           ) : (
             <>
               {bounties.rot && (
-                <Badge variant="secondary">Open World Rotation {bounties.rot}</Badge>
+                <Badge className="border-teal-400/30 bg-teal-400/10 text-teal-200">Open World Rotation {bounties.rot}</Badge>
               )}
               {bounties.vaultRot && (
-                <Badge variant="secondary">Isolation Vault Rotation {bounties.vaultRot}</Badge>
+                <Badge className="border-slate-500/50 bg-slate-700/60 text-slate-200">Isolation Vault Rotation {bounties.vaultRot}</Badge>
               )}
               {timeRemaining && (
                 <span className="text-xs text-slate-400">Resets in {timeRemaining}</span>
@@ -338,7 +338,7 @@ function BountiesList({
               </div>
 
               <div className="space-y-2">
-                {bounty.bounties.map((bountyItem: any, bountyIndex: number) => (
+                {(limit ? bounty.bounties.slice(0, 1) : bounty.bounties).map((bountyItem: any, bountyIndex: number) => (
                   <div
                     key={bountyIndex}
                     className="p-3 rounded-lg bg-slate-700/30 hover:bg-slate-700/50 transition-colors border border-slate-600/30"
