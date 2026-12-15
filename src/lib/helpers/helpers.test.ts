@@ -8,8 +8,17 @@ describe('resolveNodeLabel', () => {
   })
 
   it('uses location fallbacks when a live node has no published name', async () => {
-    await expect(resolveNodeLabel('TauNode104')).resolves.toBe('Unknown Tau location')
+    await expect(resolveNodeLabel('TauNode99999')).resolves.toBe('Unknown Tau location')
     await expect(resolveNodeLabel('SolNode0')).resolves.toBe('Unknown location')
     await expect(resolveNodeLabel('HexNode99999')).resolves.toBe('Unknown Höllvania location')
+  })
+
+  it.each([
+    ['TauNode104', 'Void Cascade (Fornax)'],
+    ['TauNode124', 'Survival (Fornax)'],
+    ['TauNode155', 'Coral (Perita)'],
+    ['TauNode156', 'Basalt (Perita)'],
+  ])('resolves the Tau fissure node %s', async (node, label) => {
+    await expect(resolveNodeLabel(node)).resolves.toBe(label)
   })
 })

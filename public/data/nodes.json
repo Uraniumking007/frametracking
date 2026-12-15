@@ -2233,5 +2233,17 @@
     "value": "Fortuna (Venus)",
     "enemy": "Corpus",
     "type": "Relay"
+  },
+  "TauNode104": {
+    "value": "Void Cascade (Fornax)"
+  },
+  "TauNode124": {
+    "value": "Survival (Fornax)"
+  },
+  "TauNode155": {
+    "value": "Coral (Perita)"
+  },
+  "TauNode156": {
+    "value": "Basalt (Perita)"
   }
 }
