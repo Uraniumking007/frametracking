@@ -216,7 +216,7 @@ function SteelPathFissureItem({
 
   if (compact) {
     return (
-      <div className="flex items-center justify-between p-2 rounded-lg bg-orange-500/10 hover:bg-orange-500/20 transition-colors border border-orange-400/20">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-800 py-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <span className="text-sm text-slate-200 font-medium truncate">
             {fissure.resolvedNodeLabel || fissure.node || 'Unknown Node'}
@@ -225,7 +225,7 @@ function SteelPathFissureItem({
             {fissure.tier || 'Unknown'}
           </span>
         </div>
-        <div className="text-xs text-orange-200/80 font-medium shrink-0 ml-2">
+        <div className="text-xs text-orange-200/80 font-medium shrink-0 tabular-nums">
           {timeRemaining || 'Unknown'}
         </div>
       </div>

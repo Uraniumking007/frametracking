@@ -50,34 +50,48 @@ function DashboardClient() {
   const search = useSearch({ strict: false }) as { platform?: Platform }
   const platform = (search.platform ?? 'pc') as Platform
 
+  const hasMissions = prefs.showSortie || prefs.showFissures || prefs.showAlerts ||
+    prefs.showBounties || prefs.showArchon || prefs.showInvasions
+  const hasIntel = prefs.showArbitration || prefs.showCycles || prefs.showNews || prefs.showEvents
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <div className="mx-auto max-w-[104rem] px-4 py-6 sm:px-6 lg:py-8">
-        <div className="dashboard-grid">
-          {prefs.showNews && <NewsCard platform={platform} />}
-
-          {prefs.showArbitration && <ArbitrationCard />}
-
-          {prefs.showAlerts && <AlertsCard platform={platform} />}
-
-          {prefs.showEvents && <EventsCard />}
-
-          {prefs.showFissures && <NormalFissuresCard />}
-
-          {prefs.showFissures && <SteelPathFissuresCard />}
-
-          {prefs.showBounties && <BountiesCard />}
-          {prefs.showBounties && <SteelPathIncursionsCard />}
-
-          {prefs.showSortie && <SortieCard platform={platform} />}
-
-          {prefs.showArchon && <ArchonCard />}
-
-          {prefs.showInvasions && <InvasionsCard />}
-
-          {prefs.showCycles && <CyclesCard />}
+    <main className="min-h-screen bg-slate-950 text-slate-100">
+      <div className="mx-auto max-w-[92rem] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+        <h1 className="mb-6 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+          Warframe dashboard
+        </h1>
+        <div className="dashboard-split">
+          {hasMissions && (
+            <section aria-labelledby="missions-heading" className="dashboard-missions min-w-0">
+              <h2 id="missions-heading" className="mb-2 text-lg font-semibold">Mission board</h2>
+              {prefs.showSortie && <SortieCard platform={platform} />}
+              {prefs.showFissures && (
+                <div className="dashboard-fissures">
+                  <NormalFissuresCard />
+                  <SteelPathFissuresCard />
+                </div>
+              )}
+              {prefs.showAlerts && <AlertsCard platform={platform} />}
+              {prefs.showBounties && <BountiesCard />}
+              {prefs.showBounties && <SteelPathIncursionsCard />}
+              {prefs.showArchon && <ArchonCard />}
+              {prefs.showInvasions && <InvasionsCard />}
+            </section>
+          )}
+          {hasIntel && (
+            <aside aria-labelledby="intel-heading" className="dashboard-intel min-w-0">
+              <h2 id="intel-heading" className="mb-2 text-lg font-semibold">Intel & rotations</h2>
+              {prefs.showArbitration && <ArbitrationCard />}
+              {prefs.showCycles && <CyclesCard />}
+              {prefs.showNews && <NewsCard platform={platform} />}
+              {prefs.showEvents && <EventsCard />}
+            </aside>
+          )}
+          {!hasMissions && !hasIntel && (
+            <p className="text-sm text-slate-300">Enable dashboard sections in Settings to see live activity.</p>
+          )}
         </div>
       </div>
-    </div>
+    </main>
   )
 }

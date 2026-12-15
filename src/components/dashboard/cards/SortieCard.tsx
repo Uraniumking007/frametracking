@@ -213,7 +213,7 @@ const SortieRow = memo(function SortieRow({
   }, [variant, missionTypeText]);
 
   return (
-    <div className="group p-3 rounded-lg bg-slate-700/30 border border-slate-600/30 hover:bg-slate-700/50 hover:border-slate-500/50 transition-all duration-200">
+    <div className="border-b border-slate-800 py-2">
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0 mt-0.5">
           <div className="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/30 flex items-center justify-center">
@@ -222,21 +222,21 @@ const SortieRow = memo(function SortieRow({
             </span>
           </div>
         </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
+        <div className="min-w-0 flex-1 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)_auto] sm:items-center sm:gap-3">
+          <div className="mb-1 flex items-center gap-2 sm:mb-0">
             <Target className="w-4 h-4 text-amber-400 flex-shrink-0" />
-            <div className="text-sm font-medium text-slate-200 truncate">
+            <div className="text-sm font-medium text-slate-200">
               {locationText}
             </div>
           </div>
           {modifier && (
-            <div className="mb-2 flex items-start gap-2 text-xs text-blue-200">
+            <div className="mb-1 flex items-start gap-2 text-xs text-blue-200 sm:mb-0">
               <Shield className="mt-0.5 size-3 shrink-0 text-blue-400" />
               <span>{modifier}</span>
             </div>
           )}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1">
+          <div className="flex items-center justify-between gap-2 sm:justify-end">
+            <div className="flex items-center gap-1 whitespace-nowrap tabular-nums">
               <Clock
                 className={`w-3 h-3 ${isExpiringSoon ? "text-red-400" : "text-slate-400"}`}
               />

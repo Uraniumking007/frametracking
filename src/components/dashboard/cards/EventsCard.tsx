@@ -1,3 +1,4 @@
+import { parseEventDate } from '@/lib/helpers/event-date'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -114,8 +115,8 @@ function EventItem({ event }: { event: any }) {
   const goal = event.Goal || 0
   const healthPct = event.HealthPct || 0
   const interimGoals = event.InterimGoals || []
-  const activation = event.Activation?.$date?.$numberLong
-  const expiry = event.Expiry?.$date?.$numberLong
+  const activation = parseEventDate(event.Activation?.$date?.$numberLong)
+  const expiry = parseEventDate(event.Expiry?.$date?.$numberLong)
   const [description, setDescription] = useState(
     event.Desc || event.ToolTip || event.description || event.tooltip || '',
   )
@@ -138,9 +139,8 @@ function EventItem({ event }: { event: any }) {
   const progressPercentage = goal > 0 ? Math.round((count / goal) * 100) : 0
 
   // Format dates
-  const formatDate = (timestamp: number) => {
-    if (!timestamp) return null
-    return new Date(timestamp).toLocaleDateString('en-US', {
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -254,16 +254,20 @@ function EventItem({ event }: { event: any }) {
         )}
 
         {/* Event Duration */}
-        {activation && expiry && (
+        {(activation || expiry) && (
           <div className="space-y-1 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">Started:</span>
-              <span className="text-slate-300">{formatDate(activation)}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">Ends:</span>
-              <span className="text-slate-300">{formatDate(expiry)}</span>
-            </div>
+            {activation && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-400">Started</span>
+                <time className="text-slate-300" dateTime={activation.toISOString()}>{formatDate(activation)}</time>
+              </div>
+            )}
+            {expiry && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-400">Ends</span>
+                <time className="text-slate-300" dateTime={expiry.toISOString()}>{formatDate(expiry)}</time>
+              </div>
+            )}
           </div>
         )}
 
