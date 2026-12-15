@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { fetchBounties } from '@/lib/warframe/api'
 import { useQuery } from '@tanstack/react-query'
 import { useTimeRemaining } from '@/hooks/use-time'
+import { OpenWorldBountyRewards } from './OpenWorldBountyRewards'
 
 type BountyCycle = {
   bounties?: any
@@ -271,6 +272,7 @@ function BountiesList({
       .filter((syndicate: any) => syndicate.bounties.length > 0)
   }
 
+  const rotation = bounties.rot
   const mainBountyDetails = getMainBountyDetails()
   const displaySyndicates = limit
     ? mainBountyDetails.slice(0, limit)
@@ -297,6 +299,13 @@ function BountiesList({
           )}
         </div>
       )}
+      {!limit && timeRemaining !== '0m 0s' &&
+        (rotation === 'A' || rotation === 'B' || rotation === 'C') && (
+          <section aria-label="Open world bounty rewards">
+            <h3 className="mb-2 text-sm font-semibold text-slate-100">Open World Rewards</h3>
+            <OpenWorldBountyRewards rotation={rotation} />
+          </section>
+        )}
       {displaySyndicates.length > 0 ? (
         displaySyndicates.map((bounty: any, index: number) => {
           const getSyndicateName = (syndicate: string) => {
