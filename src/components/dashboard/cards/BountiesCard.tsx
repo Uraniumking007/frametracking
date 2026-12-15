@@ -7,6 +7,14 @@ import { Label } from '@/components/ui/label'
 import { useState } from 'react'
 import { fetchBounties } from '@/lib/warframe/api'
 import { useQuery } from '@tanstack/react-query'
+import { useTimeRemaining } from '@/hooks/use-time'
+
+type BountyCycle = {
+  bounties?: any
+  rot?: string
+  vaultRot?: string
+  expiry?: number
+}
 
 export function BountiesCard({ full = false }: { full?: boolean }) {
   const bounties = useQuery({
@@ -105,7 +113,7 @@ function BountiesExpanded({
   onToggleDifficulty,
 }: {
   isLoading: boolean
-  bounties?: { bounties?: any }
+  bounties?: BountyCycle
   difficulty: 'normal' | 'hard'
   onToggleDifficulty: () => void
 }) {
@@ -145,12 +153,13 @@ function BountiesList({
   difficulty = 'normal',
   limit,
 }: {
-  bounties?: {
-    bounties?: any
-  }
+  bounties?: BountyCycle
   difficulty?: 'normal' | 'hard'
   limit?: number
 }) {
+  const expiry = bounties?.expiry
+  const timeRemaining = useTimeRemaining(expiry ? new Date(expiry) : undefined)
+
   if (!bounties) {
     return (
       <div className="text-slate-400 text-sm text-center py-4">
@@ -269,6 +278,25 @@ function BountiesList({
 
   return (
     <div className="space-y-3">
+      {(bounties.rot || bounties.vaultRot) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {timeRemaining === '0m 0s' ? (
+            <span className="text-xs text-slate-400">Waiting for the next rotation</span>
+          ) : (
+            <>
+              {bounties.rot && (
+                <Badge variant="secondary">Open World Rotation {bounties.rot}</Badge>
+              )}
+              {bounties.vaultRot && (
+                <Badge variant="secondary">Isolation Vault Rotation {bounties.vaultRot}</Badge>
+              )}
+              {timeRemaining && (
+                <span className="text-xs text-slate-400">Resets in {timeRemaining}</span>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {displaySyndicates.length > 0 ? (
         displaySyndicates.map((bounty: any, index: number) => {
           const getSyndicateName = (syndicate: string) => {

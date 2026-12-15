@@ -2234,11 +2234,35 @@
     "enemy": "Corpus",
     "type": "Relay"
   },
+  "TauNode102": {
+    "value": "Assassination (Fornax)"
+  },
   "TauNode104": {
     "value": "Void Cascade (Fornax)"
   },
+  "TauNode112": {
+    "value": "Mayhem (Fornax)"
+  },
+  "TauNode120": {
+    "value": "Racket (Fornax)"
+  },
+  "TauNode122": {
+    "value": "Spy (Fornax)"
+  },
   "TauNode124": {
     "value": "Survival (Fornax)"
+  },
+  "TauNode151": {
+    "value": "Olivine (Perita)"
+  },
+  "TauNode152": {
+    "value": "Ooid (Perita)"
+  },
+  "TauNode153": {
+    "value": "Garnet (Perita)"
+  },
+  "TauNode154": {
+    "value": "Silica (Perita)"
   },
   "TauNode155": {
     "value": "Coral (Perita)"
