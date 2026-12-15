@@ -9,7 +9,6 @@ import { fetchNews, Platform } from '@/lib/warframe/api'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useSearch } from '@tanstack/react-router'
 
 export function NewsCard({ platform }: { platform: Platform }) {
   const [showCommunity, setShowCommunity] = useState(false)

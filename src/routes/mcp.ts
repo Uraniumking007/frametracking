@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { createFileRoute } from '@tanstack/react-router'
-import z from 'zod'
+import { z } from 'zod-v3'
 
 import { handleMcpRequest } from '@/utils/mcp-handler'
 

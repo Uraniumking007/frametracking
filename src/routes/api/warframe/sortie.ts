@@ -1,7 +1,8 @@
+import { isActiveMission } from '@/server/warframe/active-mission'
 import { createFileRoute } from '@tanstack/react-router'
 import { getPlatformFromUrl } from "@/lib/warframe/platform";
 import { fetchWorldState } from "@/server/warframe/worldstate";
-import { resolveNodeLabel } from "@/lib/helpers/helpers";
+import { fetchExportRegions, resolveNodeLabel } from "@/lib/helpers/helpers";
 
 export interface SortieVariant {
   missionType: string
@@ -77,8 +78,17 @@ async function transformSortieData(
     (worldStateSortie.Variants || []).map(async (variant) => {
       const nodeCode = variant.node || ''
       const resolvedNodeLabel = await resolveNodeLabel(nodeCode)
+      let missionType = variant.missionType
+      // The game uses the node's normal mission when a Corpus Ice Planet
+      // Sortie rolls Spy, because the tileset has no Spy vaults.
+      if (missionType === 'MT_INTEL' && variant.tileset === 'CorpusIcePlanetTileset') {
+        const regions = await fetchExportRegions().catch(() => undefined)
+        const nodeMissionType = regions?.[nodeCode]?.missionType
+        if (typeof nodeMissionType === 'string') missionType = nodeMissionType
+      }
       return {
         ...variant,
+        missionType,
         node: nodeCode,
         resolvedNodeLabel: resolvedNodeLabel || nodeCode || 'Unknown Node',
       }
@@ -102,13 +112,12 @@ export const Route = createFileRoute('/api/warframe/sortie')({
           const data = await fetchWorldState(platform)
 
           // Transform the world state sortie data
-          if (
-            data.Sorties &&
-            Array.isArray(data.Sorties) &&
-            data.Sorties.length > 0
-          ) {
-            const transformedSortie = await transformSortieData(data.Sorties[0])
-            return Response.json(transformedSortie)
+          const now = Date.now()
+          const active = Array.isArray(data.Sorties)
+            ? data.Sorties.find((mission: WorldStateSortie) => isActiveMission(mission, now))
+            : undefined
+          if (active) {
+            return Response.json(await transformSortieData(active))
           }
 
           // Return empty sortie if none available

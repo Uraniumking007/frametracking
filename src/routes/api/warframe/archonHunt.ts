@@ -1,3 +1,4 @@
+import { isActiveMission } from '@/server/warframe/active-mission'
 import { createFileRoute } from '@tanstack/react-router'
 import { getPlatformFromUrl } from "@/lib/warframe/platform";
 import { fetchWorldState } from "@/server/warframe/worldstate";
@@ -76,15 +77,12 @@ export const Route = createFileRoute('/api/warframe/archonHunt')({
           const data = await fetchWorldState(platform)
 
           // Transform the world state archon hunt data
-          if (
-            data.LiteSorties &&
-            Array.isArray(data.LiteSorties) &&
-            data.LiteSorties.length > 0
-          ) {
-            const transformedArchonHunt = await transformArchonHuntData(
-              data.LiteSorties[0],
-            )
-            return Response.json(transformedArchonHunt)
+          const now = Date.now()
+          const active = Array.isArray(data.LiteSorties)
+            ? data.LiteSorties.find((mission: WorldStateArchonHunt) => isActiveMission(mission, now))
+            : undefined
+          if (active) {
+            return Response.json(await transformArchonHuntData(active))
           }
 
           // Return empty archon hunt if none available

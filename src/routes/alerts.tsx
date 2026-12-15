@@ -2,6 +2,7 @@ import * as React from 'react'
 import { createFileRoute, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { Platform } from '@/lib/warframe/api'
+import type { Alert } from '@/lib/warframe/types'
 import { fetchAlerts } from '@/lib/warframe/api'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AlertTriangle, Clock, Gift, MapPin } from 'lucide-react'
@@ -65,37 +66,6 @@ function AlertsPage() {
   )
 }
 
-type AlertReward = {
-  items?: string[]
-  countedItems?: Array<{
-    type?: string
-    _id?: string
-    item?: string
-    name?: string
-    count?: number
-    quantity?: number
-    qty?: number
-  }>
-  itemString?: string
-  asString?: string
-  credits?: number
-}
-
-type MissionInfo = {
-  location: string
-  missionType: string
-  missionReward: AlertReward
-}
-
-type AlertType = {
-  id: string
-  MissionInfo: MissionInfo
-  Expiry: { $date: { $numberLong: string } }
-  ExpiryTime?: number
-  Expiration?: number
-  ExpiryDate?: number
-}
-
 function useResolvedNodeLabel(location: string) {
   const [resolvedLabel, setResolvedLabel] = React.useState<string>(location)
   const [isLoading, setIsLoading] = React.useState(false)
@@ -124,10 +94,10 @@ function useResolvedNodeLabel(location: string) {
   return { resolvedLabel, isLoading }
 }
 
-function useAlertRewards(alert: AlertType) {
+function useAlertRewards(alert: Alert) {
   const itemIdentifiers = React.useMemo(() => {
     const identifiers: string[] = []
-    const { missionReward } = alert.MissionInfo
+    const { missionReward = {} } = alert.MissionInfo
     if (Array.isArray(missionReward.items))
       identifiers.push(...missionReward.items)
     if (Array.isArray(missionReward.countedItems)) {
@@ -144,7 +114,7 @@ function useAlertRewards(alert: AlertType) {
 
   const rewardText = React.useMemo(() => {
     const parts: string[] = []
-    const { missionReward } = alert.MissionInfo
+    const { missionReward = {} } = alert.MissionInfo
     const itemStr =
       safeText(missionReward.itemString) || safeText(missionReward.asString)
     if (itemStr) {
@@ -175,7 +145,7 @@ function useAlertRewards(alert: AlertType) {
   return { rewardText, isLoading }
 }
 
-function useAlertExpiration(alert: AlertType) {
+function useAlertExpiration(alert: Alert) {
   return React.useMemo(() => {
     const raw =
       Number(alert.Expiry.$date.$numberLong) ||
@@ -193,7 +163,7 @@ function useAlertExpiration(alert: AlertType) {
   }, [alert.Expiry, alert.ExpiryTime, alert.Expiration, alert.ExpiryDate])
 }
 
-function AlertsList({ data }: { data: AlertType[] }) {
+function AlertsList({ data }: { data: Alert[] }) {
   const rows = data || []
   return (
     <div className="space-y-3">
@@ -204,11 +174,11 @@ function AlertsList({ data }: { data: AlertType[] }) {
   )
 }
 
-function AlertRow({ alert }: { alert: AlertType }) {
+function AlertRow({ alert }: { alert: Alert }) {
   const { rewardText, isLoading: rewardsLoading } = useAlertRewards(alert)
   const { expiresText, isExpiringSoon } = useAlertExpiration(alert)
   const rawLocation =
-    safeText(alert.MissionInfo.location) || alert.MissionInfo.location
+    safeText(alert.MissionInfo.location) || alert.MissionInfo.location || ''
   const { resolvedLabel: resolvedLocation, isLoading: locationLoading } =
     useResolvedNodeLabel(rawLocation)
   const locationText = React.useMemo(() => {

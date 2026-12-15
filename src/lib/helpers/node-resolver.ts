@@ -53,7 +53,6 @@ async function resolveNodeLabelsBatch(
 export function useNodeLabels(nodeCodes: string[]) {
   // Sort and filter node codes for consistent cache key
   const sortedCodes = [...new Set(nodeCodes.filter(Boolean))].sort();
-  const cacheKey = sortedCodes.join(",");
 
   return useQuery({
     queryKey: queryKeys.nodeLabels(sortedCodes),

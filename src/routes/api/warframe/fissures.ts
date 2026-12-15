@@ -1,7 +1,18 @@
+import { isActiveMission } from '@/server/warframe/active-mission'
 import { createFileRoute } from '@tanstack/react-router'
 import { getPlatformFromUrl } from "@/lib/warframe/platform";
 import { fetchWorldState } from "@/server/warframe/worldstate";
 import { resolveMissionType, resolveNodeLabel } from "@/lib/helpers/helpers";
+
+interface RawFissure {
+  Activation: { $date: { $numberLong: string } }
+  Expiry: { $date: { $numberLong: string } }
+  Node: string
+  Modifier: string
+  MissionType: string
+  Hard?: boolean
+  hard?: boolean
+}
 
 function resolveFissureTier(modifier: string) {
   switch (modifier) {
@@ -31,61 +42,30 @@ export const Route = createFileRoute('/api/warframe/fissures')({
           const platform = getPlatformFromUrl(request.url);
           const worldstate = await fetchWorldState(platform)
           const typeParam = url.searchParams.get('type') || 'all'
-          if (typeParam === 'normal') {
-            return new Response(
-              JSON.stringify(
-                await Promise.all(
-                  worldstate.ActiveMissions.filter(
-                    (mission: any) =>
-                      typeof mission.Hard === 'undefined' &&
-                      typeof mission.hard === 'undefined',
-                  ).map(async (mission: any) => {
-                    const nodeCode = mission.Node || ''
-                    const resolvedNodeLabel = await resolveNodeLabel(nodeCode)
-                    return {
-                      node: nodeCode,
-                      resolvedNodeLabel:
-                        resolvedNodeLabel || nodeCode || 'Unknown Node',
-                      tier: resolveFissureTier(mission.Modifier),
-                      missionType: resolveMissionType(mission.MissionType),
-                      expiry: mission.Expiry.$date.$numberLong,
-                    }
-                  }),
-                ),
-              ),
-              {
-                headers: { 'Content-Type': 'application/json' },
-              },
-            )
-          } else if (typeParam === 'steelPath') {
-            return new Response(
-              JSON.stringify(
-                await Promise.all(
-                  worldstate.ActiveMissions.filter(
-                    (mission: any) =>
-                      mission.Hard === true || mission.hard === true,
-                  ).map(async (mission: any) => {
-                    const nodeCode = mission.Node || ''
-                    const resolvedNodeLabel = await resolveNodeLabel(nodeCode)
-                    return {
-                      node: nodeCode,
-                      resolvedNodeLabel:
-                        resolvedNodeLabel || nodeCode || 'Unknown Node',
-                      tier: resolveFissureTier(mission.Modifier),
-                      missionType: resolveMissionType(mission.MissionType),
-                      expiry: mission.Expiry.$date.$numberLong,
-                    }
-                  }),
-                ),
-              ),
-              { headers: { 'Content-Type': 'application/json' } },
-            )
-          } else {
-            return new Response(
-              JSON.stringify(await Promise.all(worldstate.ActiveMissions)),
-              { headers: { 'Content-Type': 'application/json' } },
-            )
+          const now = Date.now()
+          const rawMissions: RawFissure[] = worldstate.ActiveMissions ?? []
+          const missions = rawMissions.filter((mission) => isActiveMission(mission, now))
+          if (typeParam !== 'normal' && typeParam !== 'steelPath') {
+            return Response.json(missions)
           }
+
+          const steelPath = typeParam === 'steelPath'
+          const rows = await Promise.all(
+            missions.filter((mission) =>
+              (mission.Hard === true || mission.hard === true) === steelPath,
+            ).map(async (mission) => {
+              const node = mission.Node || ''
+              const label = await resolveNodeLabel(node)
+              return {
+                node,
+                resolvedNodeLabel: label || node || 'Unknown Node',
+                tier: resolveFissureTier(mission.Modifier),
+                missionType: resolveMissionType(mission.MissionType),
+                expiry: mission.Expiry.$date.$numberLong,
+              }
+            }),
+          )
+          return Response.json(rows)
         } catch (error: any) {
           return new Response(
             JSON.stringify({

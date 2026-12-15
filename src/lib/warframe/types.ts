@@ -3,8 +3,6 @@
  * These types ensure type safety across the application
  */
 
-import type { Platform } from './api'
-
 /**
  * Base date structure used in Warframe API responses
  */

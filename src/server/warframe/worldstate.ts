@@ -1,138 +1,45 @@
-import { serverQueryClient } from "../query-client";
+import { serverQueryClient } from '../query-client'
+import { validatePlatform } from '@/lib/warframe/platform'
 
-// Request deduplication cache to prevent concurrent identical requests
-// Key: platform, Value: { promise: Promise, timestamp: number }
-const requestCache = new Map<
-  string,
-  { promise: Promise<any>; timestamp: number }
->();
-
-// Cache TTL: 60 seconds (same as TanStack Query staleTime)
-const CACHE_TTL_MS = 60 * 1000;
-
-// Maximum retry attempts for network errors
-const MAX_RETRIES = 3;
-// Base delay for exponential backoff (in milliseconds)
-const BASE_RETRY_DELAY_MS = 1000;
-
-// 1. Define a unique Query Key for this data (platform-specific)
-export const getWorldStateQueryKey = (platform: string) => [
-  "worldstate",
-  platform,
-];
-
-/**
- * Fetches world state from Oracle API (browse.wf)
- * This is the primary source since Warframe's official API blocks serverless IPs
- * Note: Oracle API typically provides PC platform data
- */
-async function fetchFromOracleApi(platform: string): Promise<any> {
-  const defaultUserAgent =
-    process.env.WARFRAME_USER_AGENT?.trim() ||
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
-
-  console.log(
-    `FETCHING FROM ORACLE API (browse.wf)... (Platform: ${platform}) (This should only log once per minute per platform)`
-  );
-
-  // Log request details in production for debugging
-  if (process.env.NETLIFY === "true" || process.env.NODE_ENV === "production") {
-    console.log("Oracle API request details:", {
-      url: "https://oracle.browse.wf/worldState.json",
-      platform,
-      note: "Using Oracle API instead of official Warframe API to avoid 403 blocking",
-    });
-  }
-
-  // Retry logic for network errors
-  let lastError: Error | null = null;
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    try {
-      const res = await fetch("https://oracle.browse.wf/worldState.json", {
-        headers: {
-          Accept: "application/json",
-          "User-Agent": defaultUserAgent,
-        },
-        cache: "no-store",
-      });
-
-      if (!res.ok) {
-        const errorText = await res.text().catch(() => "");
-        throw new Error(
-          `Oracle API failed: ${res.status} ${res.statusText} - ${errorText.substring(0, 200)}`
-        );
-      }
-
-      const data = await res.json();
-      console.log("Successfully fetched from Oracle API");
-      return data;
-    } catch (error) {
-      lastError = error instanceof Error ? error : new Error(String(error));
-
-      if (attempt < MAX_RETRIES) {
-        const delay = BASE_RETRY_DELAY_MS * Math.pow(2, attempt);
-        console.warn(
-          `Oracle API error, retrying in ${delay}ms (attempt ${attempt + 1}/${MAX_RETRIES}):`,
-          lastError.message
-        );
-        await new Promise((resolve) => setTimeout(resolve, delay));
-      }
-    }
-  }
-
-  throw lastError || new Error("Failed to fetch from Oracle API");
+const officialHosts = {
+  pc: 'api.warframe.com',
+  ps4: 'api-ps4.warframe.com',
+  xb1: 'api-xb1.warframe.com',
+  swi: 'api-swi.warframe.com',
 }
 
-// 2. Define the actual fetcher function. This will now only
-//    be called by TanStack Query when data is stale.
-const fetchFromWarframeApi = async (platform: string): Promise<any> => {
-  const cacheKey = platform;
+export const getWorldStateQueryKey = (platform: string) => [
+  'worldstate',
+  platform,
+]
 
-  // Check if there's an in-flight request for this platform
-  const cached = requestCache.get(cacheKey);
-  const now = Date.now();
-
-  if (cached && now - cached.timestamp < CACHE_TTL_MS) {
-    // Return the existing promise to avoid duplicate requests
-    console.log(
-      `Reusing in-flight request for platform: ${platform} (deduplication)`
-    );
-    return cached.promise;
+async function fetchWorldStateSource(url: string) {
+  const userAgent =
+    process.env.WARFRAME_USER_AGENT?.trim() ||
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
+  const response = await fetch(url, {
+    headers: { Accept: 'application/json', 'User-Agent': userAgent },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5000),
+  })
+  if (!response.ok) {
+    throw new Error(`World state request to ${new URL(url).host} failed (${response.status})`)
   }
-
-  // Create new request promise
-  const requestPromise = (async () => {
-    try {
-      const data = await fetchFromOracleApi(platform);
-
-      // Clean up cache entry after successful request
-      requestCache.delete(cacheKey);
-
-      return data;
-    } catch (error) {
-      // Clean up cache entry on error so retry can happen
-      requestCache.delete(cacheKey);
-      throw error;
-    }
-  })();
-
-  // Store the promise in cache
-  requestCache.set(cacheKey, {
-    promise: requestPromise,
-    timestamp: now,
-  });
-
-  // Clean up old cache entries periodically (older than 2x TTL)
-  if (requestCache.size > 10) {
-    for (const [key, value] of requestCache.entries()) {
-      if (now - value.timestamp > CACHE_TTL_MS * 2) {
-        requestCache.delete(key);
-      }
-    }
+  const data = await response.json()
+  if (!Array.isArray(data?.Sorties) || !Array.isArray(data.ActiveMissions)) {
+    throw new Error(`Invalid world state from ${new URL(url).host}`)
   }
+  return data
+}
 
-  return requestPromise;
-};
+async function fetchFromWarframeApi(platform: keyof typeof officialHosts) {
+  try {
+    return await fetchWorldStateSource(`https://${officialHosts[platform]}/cdn/worldState.php`)
+  } catch (error) {
+    if (platform !== 'pc') throw error
+    return fetchWorldStateSource('https://oracle.browse.wf/worldState.min.json')
+  }
+}
 
 /**
  * Fetches the Warframe world state for the specified platform.
@@ -153,9 +60,10 @@ export async function fetchWorldState(platform = "pc"): Promise<any> {
      * - All other calls get the cached data instantly.
      * @see Section 3.2 of the architecture report.
      */
+    const resolvedPlatform = validatePlatform(platform)
     const data = await serverQueryClient.fetchQuery({
-      queryKey: getWorldStateQueryKey(platform),
-      queryFn: () => fetchFromWarframeApi(platform),
+      queryKey: getWorldStateQueryKey(resolvedPlatform),
+      queryFn: () => fetchFromWarframeApi(resolvedPlatform),
       // Note: The staleTime is already set in the client's defaults (60s),
       // but it can be overridden here per-query if needed.
     });
@@ -183,6 +91,6 @@ export async function invalidateWorldStateCache(
   platform = "pc"
 ): Promise<void> {
   await serverQueryClient.invalidateQueries({
-    queryKey: getWorldStateQueryKey(platform),
+    queryKey: getWorldStateQueryKey(validatePlatform(platform)),
   });
 }

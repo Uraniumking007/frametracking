@@ -85,9 +85,9 @@ const initialPrefs = loadPrefsFromStorage();
 export const dashboardPrefsStore = new Store<DashboardPrefs>(initialPrefs);
 
 // Subscribe to store changes to persist to localStorage
-dashboardPrefsStore.subscribe((state) => {
+dashboardPrefsStore.subscribe(({ currentVal }) => {
   if (typeof window !== "undefined") {
-    savePrefsToStorage(state);
+    savePrefsToStorage(currentVal);
   }
 });
 

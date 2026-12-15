@@ -19,9 +19,8 @@ export function ExpandableCard({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
     }
-    const onClick = (e: MouseEvent) => {
-      const target = e.target as Node
-      if (containerRef.current && !containerRef.current.contains(target)) {
+    const onClick = (e: MouseEvent | TouchEvent) => {
+      if (e.target instanceof Node && containerRef.current && !containerRef.current.contains(e.target)) {
         setOpen(false)
       }
     }

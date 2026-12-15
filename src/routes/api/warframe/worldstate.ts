@@ -1,12 +1,13 @@
+import { getPlatformFromUrl } from '@/lib/warframe/platform'
 import { fetchWorldState } from '@/server/warframe/worldstate'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/api/warframe/worldstate')({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
         try {
-          const worldstate = await fetchWorldState()
+          const worldstate = await fetchWorldState(getPlatformFromUrl(request.url))
           return new Response(JSON.stringify(worldstate), {
             headers: { 'Content-Type': 'application/json' },
           })

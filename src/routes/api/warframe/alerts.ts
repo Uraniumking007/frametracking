@@ -1,4 +1,3 @@
-import type { Platform } from "@/lib/warframe/api";
 import { getPlatformFromUrl } from "@/lib/warframe/platform";
 import { fetchWorldState } from "@/server/warframe/worldstate";
 import { createFileRoute } from "@tanstack/react-router";

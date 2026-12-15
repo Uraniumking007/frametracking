@@ -1,5 +1,5 @@
 import { AlertTriangle, Clock, Shield, Target } from "lucide-react";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -10,12 +10,10 @@ import type {
 } from "@/routes/api/warframe/sortie";
 import {
   resolveMissionType,
-  resolveNodeLabel,
   safeText,
 } from "@/lib/helpers/helpers";
 import type { Platform } from "@/lib/warframe/api";
 import { useSortie } from "@/lib/warframe/queries";
-import { useSearch } from "@tanstack/react-router";
 
 // Type definitions for better type safety
 interface SortieCardProps {
@@ -176,36 +174,6 @@ const SortieTable = memo(function SortieTable({
     </div>
   );
 });
-
-// Custom hook to resolve node labels asynchronously
-function useResolvedNodeLabel(node: string) {
-  const [resolvedLabel, setResolvedLabel] = useState<string>(node);
-  const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    if (!node) {
-      setResolvedLabel("—");
-      return;
-    }
-
-    const resolveLabel = async () => {
-      setIsLoading(true);
-      try {
-        const label = await resolveNodeLabel(node);
-        setResolvedLabel(label);
-      } catch (error) {
-        console.warn("Failed to resolve node label:", error);
-        setResolvedLabel(node);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    resolveLabel();
-  }, [node]);
-
-  return { resolvedLabel, isLoading };
-}
 
 // Custom hook to process sortie expiration
 function useSortieExpiration(data?: SortieResponse) {

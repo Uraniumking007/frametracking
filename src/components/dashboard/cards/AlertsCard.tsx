@@ -1,6 +1,6 @@
 import { formatDistanceToNow } from 'date-fns'
 import { AlertTriangle, Clock, Gift, MapPin } from 'lucide-react'
-import { memo, useMemo, useState, useEffect } from 'react'
+import { memo, useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
@@ -11,41 +11,7 @@ import { useAlerts } from "@/lib/warframe/queries";
 import { useResolvedItemNames } from "@/lib/helpers/resolveItems";
 import { useNodeLabel } from "@/lib/helpers/node-resolver";
 
-// Type definitions for better type safety
-interface AlertReward {
-  items?: string[]
-  countedItems?: Array<{
-    type?: string
-    _id?: string
-    item?: string
-    name?: string
-    count?: number
-    quantity?: number
-    qty?: number
-  }>
-  itemString?: string
-  asString?: string
-  credits?: number
-}
-
-interface MissionInfo {
-  location: string
-  missionType: string
-  missionReward: AlertReward
-}
-
-interface Alert {
-  id: string
-  MissionInfo: MissionInfo
-  Expiry: {
-    $date: {
-      $numberLong: string
-    }
-  }
-  ExpiryTime?: number
-  Expiration?: number
-  ExpiryDate?: number
-}
+import type { Alert } from '@/lib/warframe/types'
 
 interface AlertRowProps {
   alert: Alert
@@ -204,7 +170,7 @@ const AlertsTable = memo(function AlertsTable({
 function useAlertRewards(alert: Alert) {
   const itemIdentifiers = useMemo(() => {
     const identifiers: string[] = []
-    const { missionReward } = alert.MissionInfo
+    const { missionReward = {} } = alert.MissionInfo
 
     // Extract items from items array
     if (Array.isArray(missionReward.items)) {
@@ -227,7 +193,7 @@ function useAlertRewards(alert: Alert) {
 
   const rewardText = useMemo(() => {
     const parts: string[] = []
-    const { missionReward } = alert.MissionInfo
+    const { missionReward = {} } = alert.MissionInfo
 
     // Check for item string first
     const itemStr =

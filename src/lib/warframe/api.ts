@@ -159,7 +159,7 @@ export async function fetchCycles(platform: Platform) {
   return getJson<any>(`/api/warframe/cycles?platform=${platform}`)
 }
 
-export async function fetchBounties(platform: Platform) {
+export async function fetchBounties(_platform: Platform) {
   return getJson<any>(`/api/warframe/bounties`)
 }
 
@@ -292,7 +292,7 @@ export async function fetchOracleLocationBounties() {
 
 export async function fetchOracleWorldState() {
   try {
-    return getJson<any>('https://oracle.browse.wf/worldState.json')
+    return getJson<any>('https://oracle.browse.wf/worldState.min.json')
   } catch {
     return null
   }
