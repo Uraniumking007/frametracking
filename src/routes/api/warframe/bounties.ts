@@ -8,7 +8,7 @@ async function resolveBountyData(bounties: any): Promise<any> {
   // Handle different bounty data structures
   if (bounties?.bounties) {
     // Resolve nodes in bountyCycle.bounties
-    const resolvedBounties: Record<string, any[]> = {}
+    const resolvedBounties = { ...bounties.bounties }
 
     for (const [syndicateTag, syndicateBounties] of Object.entries(
       bounties.bounties,
@@ -18,16 +18,16 @@ async function resolveBountyData(bounties: any): Promise<any> {
           syndicateBounties.map(async (bounty: any) => {
             if (bounty.node) {
               const resolvedNodeLabel = await resolveNodeLabel(bounty.node)
+
               return {
                 ...bounty,
                 resolvedNodeLabel,
               }
             }
+
             return bounty
           }),
         )
-      } else {
-        resolvedBounties[syndicateTag] = syndicateBounties as any[]
       }
     }
 
@@ -43,11 +43,13 @@ async function resolveBountyData(bounties: any): Promise<any> {
       bounties.map(async (bounty: any) => {
         if (bounty.node) {
           const resolvedNodeLabel = await resolveNodeLabel(bounty.node)
+
           return {
             ...bounty,
             resolvedNodeLabel,
           }
         }
+
         return bounty
       }),
     )
@@ -62,8 +64,10 @@ export const Route = createFileRoute('/api/warframe/bounties')({
       GET: async () => {
         try {
           const data = await fetchOracleBountyCycle()
+
           if (!data) return Response.json({ error: 'Bounty feed unavailable' }, { status: 502 })
           const resolvedData = await resolveBountyData(data)
+
           return Response.json(resolvedData)
         } catch (err: any) {
           return new Response(

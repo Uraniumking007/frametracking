@@ -12,7 +12,7 @@ function BountiesPage() {
     <TrackerPage title="Bounties">
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <BountiesCard full />
-        <section aria-labelledby="incursions-heading" className="min-w-0 border-t border-slate-800 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+        <section aria-labelledby="incursions-heading" className="min-w-0 border-t border-border pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
           <h2 id="incursions-heading" className="mb-4 text-lg font-semibold">Steel Path Incursions</h2>
           <SteelPathIncursionsCard full />
         </section>

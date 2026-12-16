@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>FrameTracking</title>
+  <defs>
+    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#aaffed"/>
+      <stop offset="1" stop-color="#22c7ab"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#0c1d25"/>
+  <path fill="url(#wing)" d="M5 13 26 23 29 32 15 25 25 41 26 49 11 32Z M59 13 38 23 35 32 49 25 39 41 38 49 53 32Z"/>
+  <path fill="#ffcd73" d="M32 4 35 12 42 15 35 18 32 26 29 18 22 15 29 12Z"/>
+  <path fill="#e6fff9" d="m32 30 4 12-4 17-4-17Z"/>
+</svg>

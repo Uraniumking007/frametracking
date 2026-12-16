@@ -1,33 +1,31 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { type Platform } from '@/lib/warframe/api'
+import {getPlatformFromUrl} from '@/lib/warframe/platform'
 import { fetchWorldState } from '@/server/warframe/worldstate'
 
-const validPlatforms: Platform[] = ['pc', 'ps4', 'xb1', 'swi']
+
 
 export const Route = createFileRoute('/api/warframe/news')({
   server: {
     handlers: {
       GET: async ({ request }) => {
         try {
-          const url = new URL(request.url)
-          const platformParam = (url.searchParams.get('platform') ||
-            'pc') as Platform
-          const platform: Platform = validPlatforms.includes(platformParam)
-            ? platformParam
-            : 'pc'
+          const platform = getPlatformFromUrl(request.url)
           const data = await fetchWorldState(platform)
+
           // Map the Events data to match the expected news format
           const newsItems =
             data.Events?.map((event: any) => {
               let eta: string | undefined
+
               try {
                 if (event.Date) {
                   const dateValue = event.Date.$date?.$numberLong || event.Date
+
                   if (dateValue) {
                     eta = new Date(Number(dateValue)).toISOString()
                   }
                 }
-              } catch (e) {
+              } catch {
                 // Ignore date parsing errors
               }
 
@@ -54,6 +52,7 @@ export const Route = createFileRoute('/api/warframe/news')({
             })
               .filter((item: any) => item !== null)
               .reverse() || []
+
           return Response.json(newsItems)
         } catch (err: any) {
           return new Response(

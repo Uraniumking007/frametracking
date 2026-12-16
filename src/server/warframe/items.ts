@@ -4,10 +4,7 @@
 import itemsMapData from "@/data/itemsMap.json";
 
 // Load the items map once at module load
-const ITEM_NAME_MAP: Record<string, string> = itemsMapData as Record<
-  string,
-  string
->;
+const ITEM_NAME_MAP: Record<string, string> = itemsMapData;
 
 /**
  * Resolves an item identifier to its official name from WFCD exports
@@ -21,12 +18,14 @@ export async function resolveItemName(identifier: string): Promise<string> {
 
   // Try direct lookup first
   const resolved = ITEM_NAME_MAP[identifier];
+
   if (resolved) {
     return resolved;
   }
 
   // Try case-insensitive lookup
   const lowerIdentifier = identifier.toLowerCase();
+
   for (const [key, value] of Object.entries(ITEM_NAME_MAP)) {
     if (key.toLowerCase() === lowerIdentifier) {
       return value;
@@ -52,6 +51,7 @@ export async function resolveItem(identifier: string): Promise<{
 
   // Try direct lookup
   let name = ITEM_NAME_MAP[identifier];
+
   if (name) {
     return {
       uniqueName: identifier,
@@ -61,6 +61,7 @@ export async function resolveItem(identifier: string): Promise<{
 
   // Try case-insensitive lookup
   const lowerIdentifier = identifier.toLowerCase();
+
   for (const [key, value] of Object.entries(ITEM_NAME_MAP)) {
     if (key.toLowerCase() === lowerIdentifier) {
       return {
@@ -90,6 +91,7 @@ export async function resolveMultipleItems(
 
     // Try direct lookup first
     let name = ITEM_NAME_MAP[identifier];
+
     if (name) {
       resolved[identifier] = name;
       continue;
@@ -98,6 +100,7 @@ export async function resolveMultipleItems(
     // Try case-insensitive lookup
     const lowerIdentifier = identifier.toLowerCase();
     let found = false;
+
     for (const [key, value] of Object.entries(ITEM_NAME_MAP)) {
       if (key.toLowerCase() === lowerIdentifier) {
         resolved[identifier] = value;
@@ -135,6 +138,7 @@ function cleanItemIdentifier(identifier: string): string {
   // Try to find a meaningful part from the middle
   for (let i = parts.length - 2; i >= 0; i--) {
     const part = parts[i];
+
     if (part && part !== "Types" && part !== "Items" && part !== "Lotus") {
       return formatItemName(part);
     }
@@ -153,7 +157,7 @@ function formatItemName(name: string): string {
   if (!name) return "Unknown Item";
 
   // Handle special cases and variants
-  const specialCases: Record<string, string> = {
+  const specialCases = {
     Prime: "Prime",
     Umbra: "Umbra",
     Wraith: "Wraith",

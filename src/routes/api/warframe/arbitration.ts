@@ -1,20 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { fetchArbitration, type Platform } from '@/lib/warframe/api'
+import { fetchArbitration } from '@/lib/warframe/api'
 
-const validPlatforms: Platform[] = ['pc', 'ps4', 'xb1', 'swi']
+import {getPlatformFromUrl} from '@/lib/warframe/platform'
 
 export const Route = createFileRoute('/api/warframe/arbitration')({
   server: {
     handlers: {
       GET: async ({ request }) => {
         try {
-          const url = new URL(request.url)
-          const platformParam = (url.searchParams.get('platform') ||
-            'pc') as Platform
-          const platform: Platform = validPlatforms.includes(platformParam)
-            ? platformParam
-            : 'pc'
+          const platform = getPlatformFromUrl(request.url)
           const data = await fetchArbitration(platform)
+
           return Response.json(data)
         } catch (err: any) {
           return new Response(

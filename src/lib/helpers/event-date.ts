@@ -1,10 +1,13 @@
-export function parseEventDate(timestamp: unknown): Date | undefined {
-  if (typeof timestamp !== 'number' && typeof timestamp !== 'string') return
-  if (typeof timestamp === 'string' && !timestamp.trim()) return
+import { z } from 'zod'
 
-  const value = typeof timestamp === 'string' && /^\d+$/.test(timestamp.trim())
-    ? Number(timestamp)
-    : timestamp
-  const date = new Date(value)
+const timestampSchema = z.union([z.number(), z.string().trim().min(1)])
+
+export function parseEventDate(timestamp?: string | number | null): Date | undefined {
+  const parsed = timestampSchema.safeParse(timestamp)
+
+  if (!parsed.success) return
+  const raw = parsed.data
+  const date = new Date(/^\d+$/.test(String(raw)) ? Number(raw) : raw)
+
   if (Number.isFinite(date.getTime())) return date
 }

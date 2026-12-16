@@ -16,6 +16,7 @@ export const Route = createFileRoute('/api/warframe/resolve-items')({
           }
 
           const resolved = await resolveMultipleItems(identifiers)
+
           return Response.json(resolved)
         } catch (err: any) {
           return new Response(

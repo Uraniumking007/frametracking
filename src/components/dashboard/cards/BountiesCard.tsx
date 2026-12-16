@@ -23,6 +23,7 @@ export function BountiesCard({ full = false }: { full?: boolean }) {
     queryKey: ['oracle', 'bounties'],
     queryFn: async () => {
       const data = await fetchBounties('pc')
+
       return data
     },
     staleTime: 60_000,
@@ -33,7 +34,7 @@ export function BountiesCard({ full = false }: { full?: boolean }) {
 
   // Get active bounties count for collapsed view
   const activeBountiesCount = bounties.data?.bounties
-    ? Object.values(bounties.data.bounties as Record<string, any[]>).reduce(
+    ? Object.values(bounties.data.bounties).filter(Array.isArray).reduce(
         (total: number, bounties: any[]) => total + bounties.length,
         0,
       )
@@ -57,17 +58,17 @@ export function BountiesCard({ full = false }: { full?: boolean }) {
         />
       }
     >
-      <Card className="group hover:shadow-xl transition-all duration-300 border-slate-700/50 bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm hover:from-slate-800/70 hover:to-slate-900/70 flex flex-col h-72 md:h-80 overflow-hidden">
-        <CardHeader className="px-4 border-b border-slate-700/30">
+      <Card className="group hover:shadow-xl transition-all duration-300 border-border bg-gradient-to-br from-muted/50 to-card/50 backdrop-blur-sm hover:from-muted/70 hover:to-card/70 flex flex-col h-72 md:h-80 overflow-hidden">
+        <CardHeader className="px-4 border-b border-border">
           <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-white">
+            <CardTitle className="flex items-center gap-2 text-foreground">
               <div className="w-2 h-2 bg-green-400 rounded-full"></div>
               Bounties
             </CardTitle>
             <div className="flex items-center gap-2">
               <Label
                 htmlFor="difficulty-toggle"
-                className="text-xs text-slate-300"
+                className="text-xs text-secondary-foreground"
               >
                 {difficulty === 'normal' ? 'Normal' : 'Hard'}
               </Label>
@@ -85,9 +86,9 @@ export function BountiesCard({ full = false }: { full?: boolean }) {
           {bounties.isLoading ? (
             <div className="space-y-3">
               <div className="flex gap-2">
-                <Skeleton className="h-6 w-20 bg-slate-700" />
-                <Skeleton className="h-6 w-24 bg-slate-700" />
-                <Skeleton className="h-6 w-20 bg-slate-700" />
+                <Skeleton className="h-6 w-20 bg-secondary" />
+                <Skeleton className="h-6 w-24 bg-secondary" />
+                <Skeleton className="h-6 w-20 bg-secondary" />
               </div>
             </div>
           ) : full ? (
@@ -127,19 +128,20 @@ function BountiesExpanded({
     return (
       <div className="space-y-3">
         <div className="flex gap-2">
-          <Skeleton className="h-6 w-24 bg-slate-700" />
-          <Skeleton className="h-6 w-24 bg-slate-700" />
-          <Skeleton className="h-6 w-28 bg-slate-700" />
+          <Skeleton className="h-6 w-24 bg-secondary" />
+          <Skeleton className="h-6 w-24 bg-secondary" />
+          <Skeleton className="h-6 w-28 bg-secondary" />
         </div>
       </div>
     )
   }
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-end gap-2">
         <Label
           htmlFor="difficulty-toggle-expanded"
-          className="text-xs text-slate-300"
+          className="text-xs text-secondary-foreground"
         >
           {difficulty === 'normal' ? 'Normal' : 'Hard'}
         </Label>
@@ -168,7 +170,7 @@ function BountiesList({
 
   if (!bounties) {
     return (
-      <div className="text-slate-400 text-sm text-center py-4">
+      <div className="text-muted-foreground text-sm text-center py-4">
         No bounty data available
       </div>
     )
@@ -178,6 +180,7 @@ function BountiesList({
   const formatChallengeName = (challengePath: string) => {
     if (!challengePath) return 'Mission'
     const last = challengePath.split('/').pop() || ''
+
     return last
       .replace(/([A-Z])/g, ' $1')
       .replace(/_/g, ' ')
@@ -186,46 +189,20 @@ function BountiesList({
 
   // Helper function to get level range from node (simplified)
   const getLevelRange = (syndicateTag: string, missionIndex: number) => {
-    const levelRanges = {
-      EntratiLabSyndicate: {
-        '1': '55-60',
-        '2': '65-70',
-        '3': '75-80',
-        '4': '95-100',
-        '5': '115-120',
-      },
-      ZarimanSyndicate: {
-        '1': '50-55',
-        '2': '60-65',
-        '3': '70-75',
-        '4': '80-85',
-        '5': '90-95',
-      },
-      HexSyndicate: {
-        '1': '65-70',
-        '2': '75-80',
-        '3': '85-90',
-        '4': '95-100',
-        '5': '105-110',
-        '6': '115-120',
-        '7': '125-130',
-      },
-    }
+    const levelRanges = new Map([
+      ['EntratiLabSyndicate',['55-60','65-70','75-80','95-100','115-120']],
+      ['ZarimanSyndicate',['50-55','60-65','70-75','80-85','90-95']],
+      ['HexSyndicate',['65-70','75-80','85-90','95-100','105-110','115-120','125-130']],
+    ])
 
-    const syndicateLevelRanges =
-      levelRanges[syndicateTag as keyof typeof levelRanges]
-    if (!syndicateLevelRanges) return '50-100'
-
-    const baseRange =
-      syndicateLevelRanges[
-        String(missionIndex) as keyof typeof syndicateLevelRanges
-      ] || '50-100'
+    const baseRange = levelRanges.get(syndicateTag)?.[missionIndex - 1] ?? '50-100'
 
     // Apply difficulty modifier
     if (difficulty === 'hard') {
       const [min, max] = baseRange.split('-').map(Number)
       const newMin = min + 100
       const newMax = max + 100
+
       return `${newMin}-${newMax}`
     }
 
@@ -241,11 +218,13 @@ function BountiesList({
     }
 
     const rewards =
-      standingRewards[syndicateTag as keyof typeof standingRewards]
+      new Map(Object.entries(standingRewards)).get(syndicateTag)
+
     if (!rewards) return 1000
 
     // Apply difficulty modifier
     const baseReward = rewards[tier - 1] || 1000
+
     return difficulty === 'hard' ? Math.floor(baseReward * 1.5) : baseReward
   }
 
@@ -260,10 +239,12 @@ function BountiesList({
     ]
 
     return mainSyndicates
-      .map((syndicateTag: string) => {
+      .flatMap((syndicateTag: string) => {
         const syndicateBounties = bounties.bounties[syndicateTag] || []
 
-        return {
+        if (!syndicateBounties.length) return []
+
+        return [{
           syndicate: syndicateTag,
           bounties: syndicateBounties.map((bounty: any, index: number) => ({
             tier: index + 1,
@@ -272,13 +253,13 @@ function BountiesList({
             levelRange: getLevelRange(syndicateTag, index + 1),
             standing: getStandingFromTier(syndicateTag, index + 1),
           })),
-        }
+        }]
       })
-      .filter((syndicate: any) => syndicate.bounties.length > 0)
   }
 
   const rotation = bounties.rot
   const mainBountyDetails = getMainBountyDetails()
+
   const displaySyndicates = limit
     ? mainBountyDetails.slice(0, limit)
     : mainBountyDetails
@@ -288,17 +269,17 @@ function BountiesList({
       {(bounties.rot || bounties.vaultRot) && (
         <div className="flex flex-wrap items-center gap-2">
           {timeRemaining === '0m 0s' ? (
-            <span className="text-xs text-slate-400">Waiting for the next rotation</span>
+            <span className="text-xs text-muted-foreground">Waiting for the next rotation</span>
           ) : (
             <>
               {bounties.rot && (
-                <Badge className="border-teal-400/30 bg-teal-400/10 text-teal-200">Open World Rotation {bounties.rot}</Badge>
+                <Badge className="border-primary/30 bg-primary/10 text-primary">Open World Rotation {bounties.rot}</Badge>
               )}
               {bounties.vaultRot && (
-                <Badge className="border-slate-500/50 bg-slate-700/60 text-slate-200">Isolation Vault Rotation {bounties.vaultRot}</Badge>
+                <Badge className="border-border bg-secondary/60 text-foreground">Isolation Vault Rotation {bounties.vaultRot}</Badge>
               )}
               {timeRemaining && (
-                <span className="text-xs text-slate-400">Resets in {timeRemaining}</span>
+                <span className="text-xs text-muted-foreground">Resets in {timeRemaining}</span>
               )}
             </>
           )}
@@ -307,12 +288,12 @@ function BountiesList({
       {!limit && timeRemaining !== '0m 0s' &&
         (rotation === 'A' || rotation === 'B' || rotation === 'C') && (
           <section aria-label="Open world bounty rewards">
-            <h3 className="mb-2 text-sm font-semibold text-slate-100">Open World Rewards</h3>
+            <h3 className="mb-2 text-sm font-semibold text-foreground">Open World Rewards</h3>
             <OpenWorldBountyRewards rotation={rotation} />
           </section>
         )}
       {displaySyndicates.length > 0 ? (
-        displaySyndicates.map((bounty: any, index: number) => {
+        displaySyndicates.map((bounty: any) => {
           const getSyndicateName = (syndicate: string) => {
             switch (syndicate) {
               case 'EntratiLabSyndicate':
@@ -329,9 +310,9 @@ function BountiesList({
           if (bounty.bounties.length === 0) return null
 
           return (
-            <div key={index} className="space-y-2">
+            <div key={bounty.syndicate} className="space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-medium text-slate-200">
+                <h3 className="text-sm font-medium text-foreground">
                   {getSyndicateName(bounty.syndicate)}
                 </h3>
                 <Badge
@@ -343,22 +324,22 @@ function BountiesList({
               </div>
 
               <div className="space-y-2">
-                {(limit ? bounty.bounties.slice(0, 1) : bounty.bounties).map((bountyItem: any, bountyIndex: number) => (
+                {(limit ? bounty.bounties.slice(0, 1) : bounty.bounties).map((bountyItem: any) => (
                   <div
-                    key={bountyIndex}
-                    className="p-3 rounded-lg bg-slate-700/30 hover:bg-slate-700/50 transition-colors border border-slate-600/30"
+                    key={bountyItem.tier}
+                    className="p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors border border-border"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex-1">
-                        <div className="text-sm font-medium text-slate-200">
+                        <div className="text-sm font-medium text-foreground">
                           {bountyItem.missionType}
                         </div>
-                        <div className="text-xs text-slate-400">
+                        <div className="text-xs text-muted-foreground">
                           {bountyItem.location}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-xs text-slate-400">
+                        <div className="text-xs text-muted-foreground">
                           Level {bountyItem.levelRange}
                         </div>
                         <div className="text-sm font-medium text-green-400">
@@ -374,8 +355,8 @@ function BountiesList({
         })
       ) : (
         <div className="text-center py-8">
-          <div className="text-slate-400 text-sm mb-2">No active bounties</div>
-          <div className="text-slate-500 text-xs">
+          <div className="text-muted-foreground text-sm mb-2">No active bounties</div>
+          <div className="text-muted-foreground text-xs">
             Check back later for new rotations
           </div>
         </div>

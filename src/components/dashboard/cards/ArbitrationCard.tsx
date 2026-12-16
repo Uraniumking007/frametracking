@@ -1,6 +1,7 @@
 import { TrackerLoadError } from '@/components/TrackerPage'
 import * as React from 'react'
-import { formatDistanceToNow } from 'date-fns'
+import { useQuery } from '@tanstack/react-query'
+import { formatDistance } from 'date-fns'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ExpandableCard } from '@/components/ui/expandable-card'
@@ -11,16 +12,6 @@ import {
   formatArbitrationLine,
 } from '@/lib/helpers/helpers'
 import { useArbitrationStore } from '@/lib/store/arbitrationStore'
-
-// Cache for processed arbitration data to avoid re-computation
-const arbitrationDataCache = new Map<
-  string,
-  {
-    line: string
-    next: { label: string; eta: string }[]
-    timestamp: number
-  }
->()
 
 // Cache for node resolution results
 const nodeResolutionCache = new Map<
@@ -49,6 +40,7 @@ async function getCachedNodeResolution(code: string) {
 
   const result = { label, meta, timestamp: Date.now() }
   nodeResolutionCache.set(cacheKey, result)
+
   return result
 }
 
@@ -59,11 +51,17 @@ export function ArbitrationCard({ full = false }: { full?: boolean }) {
   const scheduleText = data.scheduleText
 
   if (full && data.error && !scheduleText) {
-    return <TrackerLoadError subject="the Arbitration schedule" retry={() => void arbitrationStore.refreshSchedule()} />
+    return (
+      <TrackerLoadError
+        subject="the Arbitration schedule"
+        retry={() => void arbitrationStore.refreshSchedule()}
+      />
+    )
   }
 
   return (
-    <ExpandableCard inline={full}
+    <ExpandableCard
+      inline={full}
       title="Arbitration"
       expanded={
         <ArbitrationExpanded
@@ -72,9 +70,9 @@ export function ArbitrationCard({ full = false }: { full?: boolean }) {
         />
       }
     >
-      <Card className="group hover:shadow-xl transition-all duration-300 border-slate-700/50 bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm hover:from-slate-800/70 hover:to-slate-900/70 flex flex-col h-72 md:h-80 overflow-hidden">
-        <CardHeader className="px-4 border-b border-slate-700/30">
-          <CardTitle className="flex items-center gap-2 text-white">
+      <Card className="group hover:shadow-xl transition-all duration-300 border-border bg-gradient-to-br from-muted/50 to-card/50 backdrop-blur-sm hover:from-muted/70 hover:to-card/70 flex flex-col h-72 md:h-80 overflow-hidden">
+        <CardHeader className="px-4 border-b border-border">
+          <CardTitle className="flex items-center gap-2 text-foreground">
             <div className="relative">
               <div className="w-2 h-2 bg-orange-400 rounded-full animate-pulse"></div>
               <div className="absolute inset-0 w-2 h-2 bg-orange-300 rounded-full animate-ping opacity-30"></div>
@@ -85,10 +83,10 @@ export function ArbitrationCard({ full = false }: { full?: boolean }) {
         <CardContent className="flex-1 space-y-3">
           {isLoading ? (
             <div className="space-y-3">
-              <Skeleton className="h-5 w-3/4 bg-slate-700/50" />
+              <Skeleton className="h-5 w-3/4 bg-secondary/50" />
               <div className="flex gap-2">
-                <Skeleton className="h-6 w-20 bg-slate-700/50" />
-                <Skeleton className="h-6 w-24 bg-slate-700/50" />
+                <Skeleton className="h-6 w-20 bg-secondary/50" />
+                <Skeleton className="h-6 w-24 bg-secondary/50" />
               </div>
             </div>
           ) : (
@@ -100,17 +98,9 @@ export function ArbitrationCard({ full = false }: { full?: boolean }) {
   )
 }
 
-const ArbitrationContent = React.memo(function ArbitrationContent({
-  scheduleText,
-}: {
-  scheduleText?: string
-}) {
-  const arbitrationStore = useArbitrationStore()
-  const { data } = arbitrationStore
-
-  const [line, setLine] = React.useState<string>('—')
-  const [next, setNext] = React.useState<{ label: string; eta: string }[]>([])
-  const currentTime = useTime()
+function useRotations(scheduleText: string | undefined, limit: number) {
+  const { data } = useArbitrationStore()
+  const now = useTime()
 
   // Use store's parsed rotations if available, otherwise parse from scheduleText
   const rotations = React.useMemo(() => {
@@ -124,9 +114,9 @@ const ArbitrationContent = React.memo(function ArbitrationContent({
       .split('\n')
       .filter(Boolean)
       .map((r) => r.split(','))
-      .map(([tsStr, code]) => ({
+      .map(([tsStr, code = '']) => ({
         ts: Number(tsStr) * 1000,
-        code: code?.trim() || '',
+        code: code.trim() || '',
         label: undefined,
         meta: undefined,
       }))
@@ -134,101 +124,62 @@ const ArbitrationContent = React.memo(function ArbitrationContent({
       .sort((a, b) => a.ts - b.ts)
   }, [data.parsedRotations, scheduleText])
 
-  // Memoize the cache key to avoid unnecessary re-computations
-  const cacheKey = React.useMemo(() => {
-    const scheduleKey = scheduleText
-      ? scheduleText.slice(0, 100)
-      : 'no-schedule'
-    const timeKey = Math.floor(currentTime.getTime() / 30_000) // 30-second buckets
-    return `${scheduleKey}-${timeKey}`
-  }, [scheduleText, currentTime])
+  const current = rotations.filter((r) => r.ts <= now.getTime()).pop()
+  const upcoming = rotations.filter((r) => r.ts > now.getTime()).slice(0, limit)
 
-  React.useEffect(() => {
-    let cancelled = false
+  const result = useQuery({
+    queryKey: ['arbitration-labels', current, upcoming],
+    enabled: !!current || upcoming.length > 0,
+    staleTime: 300_000,
+    queryFn: async () => {
+      let line = ''
 
-    // Check cache first
-    const cached = arbitrationDataCache.get(cacheKey)
-    if (cached && Date.now() - cached.timestamp < 30_000) {
-      // 30-second cache
-      setLine(cached.line)
-      setNext(cached.next)
-      return
-    }
+      if (current) {
+        const { label, meta } =
+          current.label && current.meta
+            ? current
+            : await getCachedNodeResolution(current.code)
 
-    ;(async () => {
-      try {
-        if (rotations.length > 0) {
-          const now = currentTime.getTime()
-
-          // Use store's parsed rotations
-          const current = rotations.filter((x) => x.ts <= now).pop()
-          let currentLine = '—'
-
-          if (current) {
-            // Use pre-resolved data if available, otherwise resolve
-            if (current.label && current.meta) {
-              currentLine = formatArbitrationLine(
-                current.meta.type,
-                current.meta.enemy,
-                current.label,
-              )
-            } else {
-              const { label: curLabel, meta: metaCur } =
-                await getCachedNodeResolution(current.code)
-              currentLine = formatArbitrationLine(
-                metaCur.type,
-                metaCur.enemy,
-                curLabel,
-              )
-            }
-          }
-
-          const upcomingRotations = rotations
-            .filter((x) => x.ts > now)
-            .slice(0, 3)
-
-          // Process rotations in parallel
-          const resolutionPromises = upcomingRotations.map(
-            async ({ ts, code, label }) => {
-              let resolvedLabel = label
-              if (!resolvedLabel) {
-                const { label: resolved } = await getCachedNodeResolution(code)
-                resolvedLabel = resolved
-              }
-              const eta = formatDistanceToNow(new Date(ts), { addSuffix: true })
-              return { label: resolvedLabel, eta }
-            },
-          )
-
-          const resolvedRotations = await Promise.all(resolutionPromises)
-
-          if (!cancelled) {
-            setLine(currentLine)
-            setNext(resolvedRotations)
-
-            // Cache the processed data
-            arbitrationDataCache.set(cacheKey, {
-              line: currentLine,
-              next: resolvedRotations,
-              timestamp: Date.now(),
-            })
-          }
-        }
-      } catch (error) {
-        console.warn('Error processing arbitration data:', error)
+        line = formatArbitrationLine(
+          meta?.type,
+          meta?.enemy,
+          label ?? current.code,
+        )
       }
-    })()
 
-    return () => {
-      cancelled = true
-    }
-  }, [cacheKey, rotations, currentTime])
+      const next = await Promise.all(
+        upcoming.map(async (r) => ({
+          ts: r.ts,
+          label: r.label || (await getCachedNodeResolution(r.code)).label,
+        })),
+      )
+
+      return { line, next }
+    },
+  })
+
+  return {
+    line: result.data?.line ?? '',
+    loading: result.isLoading,
+    next: (result.data?.next ?? []).map(({ ts, label }) => ({
+      label,
+      ts, eta: formatDistance(new Date(ts), now, { addSuffix: true }),
+    })),
+  }
+}
+
+const ArbitrationContent = React.memo(function ArbitrationContent({
+  scheduleText,
+}: {
+  scheduleText?: string
+}) {
+  const { line, next } = useRotations(scheduleText, 3)
 
   return (
     <div className="space-y-3">
-      <div className="bg-slate-700/30 rounded-lg p-2 border border-slate-600/30">
-        <div className="text-sm font-medium text-slate-200 leading-relaxed">
-          {line}
+      <div className="bg-secondary/30 rounded-lg p-2 border border-border">
+        <div className="text-xl font-semibold text-foreground leading-relaxed">
+          {line || '—'}
         </div>
       </div>
 
@@ -240,24 +191,24 @@ const ArbitrationContent = React.memo(function ArbitrationContent({
 function ArbitrationRotations({
   next,
 }: {
-  next: { label: string; eta: string }[]
+  next: { ts: number; label: string; eta: string }[]
 }) {
   return (
     <div className="space-y-1.5">
-      <div className="text-xs font-medium text-slate-300 uppercase tracking-wide">
+      <div className="text-xs font-medium text-secondary-foreground uppercase tracking-wide">
         Upcoming Rotations
       </div>
       <div className="space-y-1.5">
-        {next.map((rotation, i) => (
+        {next.map((rotation) => (
           <div
-            key={i}
-            className="flex items-center justify-between p-2 rounded-lg bg-slate-700/20 border border-slate-600/20 hover:bg-slate-700/30 transition-colors"
+            key={rotation.ts}
+            className="flex items-center justify-between p-2 rounded-lg bg-secondary/20 border border-border/20 hover:bg-secondary/30 transition-colors"
           >
-            <span className="text-sm text-slate-200 font-medium">
+            <span className="text-sm text-foreground font-medium">
               {rotation.label}
             </span>
             {rotation.eta && (
-              <span className="text-xs text-slate-400 bg-slate-800/50 px-2 py-1 rounded-md">
+              <span className="text-sm tabular-nums text-muted-foreground-md">
                 {rotation.eta}
               </span>
             )}
@@ -275,138 +226,24 @@ const ArbitrationExpanded = React.memo(function ArbitrationExpanded({
   isLoading: boolean
   scheduleText?: string
 }) {
-  const arbitrationStore = useArbitrationStore()
-  const { data } = arbitrationStore
+  const { line: current, next, loading } = useRotations(scheduleText, 12)
 
-  const [current, setCurrent] = React.useState<string>('—')
-  const [next, setNext] = React.useState<{ label: string; eta: string }[]>([])
-  const currentTime = useTime()
-
-  // Use store's parsed rotations if available, otherwise parse from scheduleText
-  const rotations = React.useMemo(() => {
-    if (data.parsedRotations.length > 0) {
-      return data.parsedRotations
-    }
-
-    if (!scheduleText) return []
-
-    return scheduleText
-      .split('\n')
-      .filter(Boolean)
-      .map((r) => r.split(','))
-      .map(([tsStr, code]) => ({
-        ts: Number(tsStr) * 1000,
-        code: code?.trim() || '',
-        label: undefined,
-        meta: undefined,
-      }))
-      .filter((x) => Number.isFinite(x.ts) && x.code)
-      .sort((a, b) => a.ts - b.ts)
-  }, [data.parsedRotations, scheduleText])
-
-  // Memoize the cache key for expanded view
-  const expandedCacheKey = React.useMemo(() => {
-    const scheduleKey = scheduleText
-      ? scheduleText.slice(0, 100)
-      : 'no-schedule'
-    const timeKey = Math.floor(currentTime.getTime() / 30_000) // 30-second buckets
-    return `expanded-${scheduleKey}-${timeKey}`
-  }, [scheduleText, currentTime])
-
-  React.useEffect(() => {
-    let cancelled = false
-
-    if (isLoading) return
-
-    // Check cache first
-    const cached = arbitrationDataCache.get(expandedCacheKey)
-    if (cached && Date.now() - cached.timestamp < 30_000) {
-      // 30-second cache
-      setCurrent(cached.line)
-      setNext(cached.next)
-      return
-    }
-
-    ;(async () => {
-      try {
-        if (rotations.length > 0) {
-          const now = currentTime.getTime()
-
-          // Use store's parsed rotations
-          const currentRotation = rotations.filter((x) => x.ts <= now).pop()
-          let currentLine = '—'
-          if (currentRotation) {
-            let curLabel = currentRotation.label
-            let metaCur = currentRotation.meta
-
-            if (!curLabel || !metaCur) {
-              const { label, meta } = await getCachedNodeResolution(
-                currentRotation.code,
-              )
-              curLabel = label
-              metaCur = meta
-            }
-
-            currentLine = formatArbitrationLine(
-              metaCur.type,
-              metaCur.enemy,
-              curLabel,
-            )
-          }
-
-          // Process schedule data for future rotations (more rotations in expanded view)
-          const upcomingRotations = rotations
-            .filter((x) => x.ts > now)
-            .slice(0, 12)
-
-          // Process rotations in parallel
-          const resolutionPromises = upcomingRotations.map(
-            async ({ ts, code, label }) => {
-              let resolvedLabel = label
-              if (!resolvedLabel) {
-                const { label: resolved } = await getCachedNodeResolution(code)
-                resolvedLabel = resolved
-              }
-              const eta = formatDistanceToNow(new Date(ts), { addSuffix: true })
-              return { label: resolvedLabel, eta }
-            },
-          )
-
-          const resolvedRotations = await Promise.all(resolutionPromises)
-
-          if (!cancelled) {
-            setCurrent(currentLine)
-            setNext(resolvedRotations)
-
-            // Cache the processed data
-            arbitrationDataCache.set(expandedCacheKey, {
-              line: currentLine,
-              next: resolvedRotations,
-              timestamp: Date.now(),
-            })
-          }
-        }
-      } catch (error) {
-        console.warn('Error processing expanded arbitration data:', error)
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [expandedCacheKey, isLoading, rotations, currentTime])
-
-  if (!current && !next.length) return null
+  if (!current && !next.length)
+    return isLoading || loading ? (
+      <Skeleton className="h-24" />
+    ) : (
+      <p className="text-muted-foreground">No schedule available.</p>
+    )
 
   return (
     <div className="space-y-4">
       {current && (
         <div className="space-y-3">
-          <div className="text-sm font-medium text-slate-200 border-b border-slate-700/50 pb-2">
+          <div className="text-sm font-medium text-foreground border-b border-border pb-2">
             Current Arbitration
           </div>
-          <div className="bg-slate-700/30 rounded-lg p-3 border border-slate-600/30">
-            <div className="text-sm font-medium text-slate-200 leading-relaxed">
+          <div className="border-l-2 border-primary bg-card p-5">
+            <div className="text-xl font-semibold text-foreground leading-relaxed">
               {current}
             </div>
           </div>
@@ -415,17 +252,19 @@ const ArbitrationExpanded = React.memo(function ArbitrationExpanded({
 
       {!!next.length && (
         <div className="space-y-3">
-          <div className="text-sm font-medium text-slate-200 border-b border-slate-700/50 pb-2">
-            Extended Rotation Schedule
+          <div className="text-sm font-medium text-foreground border-b border-border pb-2">
+            Upcoming rotations
           </div>
-          <div className="grid gap-2 max-h-64 overflow-y-auto">
-            {next.map((rotation, i) => (
+          <div className="grid divide-y">
+            {next.map((rotation) => (
               <div
-                key={i}
-                className="flex items-center justify-between p-3 rounded-lg bg-slate-700/30 border border-slate-600/30"
+                key={rotation.ts}
+                className="flex items-center justify-between gap-4 py-3"
               >
-                <span className="text-sm text-slate-200">{rotation.label}</span>
-                <span className="text-xs text-slate-400 bg-slate-800/50 px-2 py-1 rounded">
+                <span className="text-sm text-foreground">
+                  {rotation.label}
+                </span>
+                <span className="text-sm tabular-nums text-muted-foreground">
                   {rotation.eta}
                 </span>
               </div>
@@ -436,4 +275,3 @@ const ArbitrationExpanded = React.memo(function ArbitrationExpanded({
     </div>
   )
 })
-

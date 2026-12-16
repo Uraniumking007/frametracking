@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { isActiveMission } from '@/server/warframe/active-mission'
 import { createFileRoute } from '@tanstack/react-router'
 import { getPlatformFromUrl } from "@/lib/warframe/platform";
@@ -45,6 +46,7 @@ async function transformSortieData(
 
   // Calculate ETA string
   let eta = ''
+
   if (timeRemaining > 0) {
     const hours = Math.floor(timeRemaining / (1000 * 60 * 60))
     const minutes = Math.floor((timeRemaining % (1000 * 60 * 60)) / (1000 * 60))
@@ -61,6 +63,7 @@ async function transformSortieData(
   // Extract faction from boss name (common patterns)
   let faction = ''
   const boss = worldStateSortie.Boss || ''
+
   if (boss.includes('JACKAL') || boss.includes('CORPUS')) {
     faction = 'Corpus'
   } else if (
@@ -75,17 +78,20 @@ async function transformSortieData(
 
   // Resolve node labels for variants
   const resolvedVariants = await Promise.all(
-    (worldStateSortie.Variants || []).map(async (variant) => {
+    worldStateSortie.Variants.map(async (variant) => {
       const nodeCode = variant.node || ''
       const resolvedNodeLabel = await resolveNodeLabel(nodeCode)
       let missionType = variant.missionType
+
       // The game uses the node's normal mission when a Corpus Ice Planet
       // Sortie rolls Spy, because the tileset has no Spy vaults.
       if (missionType === 'MT_INTEL' && variant.tileset === 'CorpusIcePlanetTileset') {
         const regions = await fetchExportRegions().catch(() => undefined)
         const nodeMissionType = regions?.[nodeCode]?.missionType
-        if (typeof nodeMissionType === 'string') missionType = nodeMissionType
+
+        if (z.string().safeParse(nodeMissionType).success) missionType = nodeMissionType
       }
+
       return {
         ...variant,
         missionType,
@@ -113,9 +119,11 @@ export const Route = createFileRoute('/api/warframe/sortie')({
 
           // Transform the world state sortie data
           const now = Date.now()
+
           const active = Array.isArray(data.Sorties)
             ? data.Sorties.find((mission: WorldStateSortie) => isActiveMission(mission, now))
             : undefined
+
           if (active) {
             return Response.json(await transformSortieData(active))
           }

@@ -1,5 +1,4 @@
-import { resolveFactionForNode, resolveFactionLabel } from '@/lib/helpers/helpers'
-import { resolveNodeLabel, resolveNodeMeta } from '@/lib/helpers/helpers'
+import { resolveFactionForNode, resolveFactionLabel,resolveNodeLabel,resolveNodeMeta } from '@/lib/helpers/helpers'
 
 export interface SteelPathIncursion {
   ts: string
@@ -16,6 +15,7 @@ export async function getSpIncursionsTodayText(): Promise<SteelPathIncursion[]> 
     const data = await fetch('https://browse.wf/sp-incursions.txt')
     const txt = await data.text()
     const raw = (txt || '').trim()
+
     if (!raw) return []
 
     // Split by newlines and also split concatenated segments that start with a 10-digit unix ts followed by ';'
@@ -25,13 +25,17 @@ export async function getSpIncursionsTodayText(): Promise<SteelPathIncursion[]> 
       .filter(Boolean)
 
     const segments: string[] = []
+
     for (const line of byLine) {
       const parts = line.split(/(?=\b\d{10};)/g)
+
       for (const p of parts) {
         const s = p.trim()
+
         if (s) segments.push(s)
       }
     }
+
     if (!segments.length) return []
 
     // Compute today's date in UTC
@@ -41,12 +45,15 @@ export async function getSpIncursionsTodayText(): Promise<SteelPathIncursion[]> 
     const d = today.getUTCDate()
 
     const expanded: string[] = []
+
     for (const seg of segments) {
       if (seg.includes(';')) {
         const [tsStr, codesStr] = seg.split(';')
         const tsMs = Number(tsStr) * 1000
+
         if (!Number.isFinite(tsMs)) continue
         const dt = new Date(tsMs)
+
         if (
           dt.getUTCFullYear() === y &&
           dt.getUTCMonth() === m &&
@@ -56,13 +63,16 @@ export async function getSpIncursionsTodayText(): Promise<SteelPathIncursion[]> 
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean)
+
           for (const code of codes) expanded.push(`${tsStr},${code}`)
         }
       } else if (seg.includes(',')) {
         const [tsStr] = seg.split(',')
         const tsMs = Number(tsStr) * 1000
+
         if (!Number.isFinite(tsMs)) continue
         const dt = new Date(tsMs)
+
         if (
           dt.getUTCFullYear() === y &&
           dt.getUTCMonth() === m &&
@@ -76,6 +86,7 @@ export async function getSpIncursionsTodayText(): Promise<SteelPathIncursion[]> 
     if (!expanded.length) return []
     // Convert expanded (array of "ts,code,ts,code,...") into array of objects: { [ts]: code }
     const expandedArr: { ts: string; code: string }[] = []
+
     for (const entry of expanded) {
       // entry is a string like "1759968000,SolNode107,1759968000,SolNode30,..."
       const parts = entry.split(',')
@@ -85,6 +96,7 @@ export async function getSpIncursionsTodayText(): Promise<SteelPathIncursion[]> 
     const resolved = expandedArr.map((e) => {
       return { ts: e.ts, code: e.code }
     })
+
     const resolvedArr = await Promise.all(
       resolved.map(async (e) => {
         const [label, faction, meta] = await Promise.all([
@@ -92,14 +104,16 @@ export async function getSpIncursionsTodayText(): Promise<SteelPathIncursion[]> 
           resolveFactionForNode(e.code),
           resolveNodeMeta(e.code),
         ])
+
         const factionLabel = await resolveFactionLabel(faction)
+
         return {
           ts: e.ts,
           code: e.code,
           label,
           faction: faction || '',
           factionLabel: factionLabel || '',
-          missionType: meta?.type,
+          missionType: meta.type,
         }
       }),
     )

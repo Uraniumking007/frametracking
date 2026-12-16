@@ -18,7 +18,7 @@ Pull requests are the best way to propose changes to the codebase. We actively w
 2.  If you've added code that should be tested, add tests.
 3.  If you've changed APIs, update the documentation.
 4.  Ensure the test suite passes.
-5.  Make sure your code lints.
+5.  Run `bun run lint` to check your code with Oxlint. Use `bun run lint:fix` to apply automatic fixes.
 6.  Issue that pull request!
 
 ## Any contributions you make will be under the MIT Software License
@@ -45,7 +45,7 @@ People *love* thorough bug reports. I'm not even kidding.
 
 ## Use a Consistent Coding Style
 
-We use Prettier to format our code. Please run `bun run format` before committing your code.
+We use Oxlint for linting and Prettier for formatting.
 
 ## License
 

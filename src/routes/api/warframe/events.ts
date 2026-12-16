@@ -11,12 +11,14 @@ async function resolveEventData(events: any[]): Promise<any[]> {
       try {
         // Resolve description
         const description = event.Desc || event.ToolTip || event.description || event.tooltip || ''
+
         const resolvedDescription = description.startsWith('/Lotus/Language/')
           ? await resolveLocalizedText(description)
           : description
 
         // Resolve location from Node field
         let location = ''
+
         if (event.Node) {
           location = await resolveNodeLabel(event.Node)
         }
@@ -66,6 +68,7 @@ async function resolveEventData(events: any[]): Promise<any[]> {
         }
       } catch (error) {
         console.error('Error resolving event data:', error)
+
         return event
       }
     })

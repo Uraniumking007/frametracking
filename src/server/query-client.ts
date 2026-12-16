@@ -18,13 +18,11 @@ const createServerQueryClient = () => {
 
 // We use a global singleton pattern to ensure only one instance exists
 // and persists across hot-reloads in development.
-const globalForQueryClient = globalThis as unknown as {
-  serverQueryClient: QueryClient | undefined;
-};
+declare global { var serverQueryClient: QueryClient | undefined }
 
 export const serverQueryClient =
-  globalForQueryClient.serverQueryClient ?? createServerQueryClient();
+  globalThis.serverQueryClient ?? createServerQueryClient();
 
 if (process.env.NODE_ENV !== "production") {
-  globalForQueryClient.serverQueryClient = serverQueryClient;
+  globalThis.serverQueryClient = serverQueryClient;
 }

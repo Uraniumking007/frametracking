@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 
 export function SubscribeButton({ label }: { label: string }) {
   const form = useFormContext()
+
   return (
     <form.Subscribe selector={(state) => state.isSubmitting}>
       {(isSubmitting) => (
@@ -32,10 +33,10 @@ function ErrorMessages({
     <>
       {errors.map((error) => (
         <div
-          key={typeof error === 'string' ? error : error.message}
+          key={error instanceof Object ? error.message : error}
           className="text-red-500 mt-1 font-bold"
         >
-          {typeof error === 'string' ? error : error.message}
+          {error instanceof Object ? error.message : error}
         </div>
       ))}
     </>

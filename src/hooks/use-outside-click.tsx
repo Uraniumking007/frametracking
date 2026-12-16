@@ -6,13 +6,14 @@ import { useEffect, RefObject } from 'react'
  * @param handler - Callback function to execute when an outside click is detected
  */
 export function useOutsideClick<T extends HTMLElement = HTMLElement>(
-  ref: RefObject<T>,
+  ref: RefObject<T | null>,
   handler: (event: MouseEvent | TouchEvent) => void,
 ) {
   useEffect(() => {
     const listener = (event: MouseEvent | TouchEvent) => {
-      const el = ref?.current
-      if (!el || el.contains((event?.target as Node) || null)) {
+      const el = ref.current
+
+      if (!el || (event.target instanceof Node && el.contains(event.target))) {
         return
       }
 

@@ -22,15 +22,7 @@ function AddressForm() {
     },
     validators: {
       onBlur: ({ value }) => {
-        const errors = {
-          fields: {},
-        } as {
-          fields: Record<string, string>
-        }
-        if (value.fullName.trim().length === 0) {
-          errors.fields.fullName = 'Full name is required'
-        }
-        return errors
+        if (!value.fullName.trim()) return {fields: {fullName: 'Full name is required'}}
       },
     },
     onSubmit: ({ value }) => {
@@ -53,7 +45,7 @@ function AddressForm() {
           onSubmit={(e) => {
             e.preventDefault()
             e.stopPropagation()
-            form.handleSubmit()
+            void form.handleSubmit()
           }}
           className="space-y-6"
         >
@@ -68,9 +60,11 @@ function AddressForm() {
                 if (!value || value.trim().length === 0) {
                   return 'Email is required'
                 }
+
                 if (!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value)) {
                   return 'Invalid email address'
                 }
+
                 return undefined
               },
             }}
@@ -85,6 +79,7 @@ function AddressForm() {
                 if (!value || value.trim().length === 0) {
                   return 'Street address is required'
                 }
+
                 return undefined
               },
             }}
@@ -100,6 +95,7 @@ function AddressForm() {
                   if (!value || value.trim().length === 0) {
                     return 'City is required'
                   }
+
                   return undefined
                 },
               }}
@@ -113,6 +109,7 @@ function AddressForm() {
                   if (!value || value.trim().length === 0) {
                     return 'State is required'
                   }
+
                   return undefined
                 },
               }}
@@ -126,9 +123,11 @@ function AddressForm() {
                   if (!value || value.trim().length === 0) {
                     return 'Zip code is required'
                   }
+
                   if (!/^\d{5}(-\d{4})?$/.test(value)) {
                     return 'Invalid zip code format'
                   }
+
                   return undefined
                 },
               }}
@@ -144,6 +143,7 @@ function AddressForm() {
                 if (!value || value.trim().length === 0) {
                   return 'Country is required'
                 }
+
                 return undefined
               },
             }}
@@ -172,6 +172,7 @@ function AddressForm() {
                 if (!value || value.trim().length === 0) {
                   return 'Phone number is required'
                 }
+
                 if (
                   !/^(\+\d{1,3})?\s?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}$/.test(
                     value,
@@ -179,6 +180,7 @@ function AddressForm() {
                 ) {
                   return 'Invalid phone number format'
                 }
+
                 return undefined
               },
             }}

@@ -6,5 +6,6 @@ export function isActiveMission(
 ): boolean {
   const start = Number(mission.Activation?.$date?.$numberLong)
   const end = Number(mission.Expiry?.$date?.$numberLong)
+
   return start <= now && now < end
 }

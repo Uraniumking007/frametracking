@@ -35,6 +35,7 @@ async function transformArchonHuntData(
 
   // Calculate ETA string
   let eta = ''
+
   if (timeRemaining > 0) {
     const hours = Math.floor(timeRemaining / (1000 * 60 * 60))
     const minutes = Math.floor((timeRemaining % (1000 * 60 * 60)) / (1000 * 60))
@@ -50,9 +51,10 @@ async function transformArchonHuntData(
 
   // Resolve node labels for missions
   const resolvedMissions = await Promise.all(
-    (worldStateArchonHunt.Missions || []).map(async (mission) => {
+    worldStateArchonHunt.Missions.map(async (mission) => {
       const nodeCode = mission.node || ''
       const resolvedNodeLabel = await resolveNodeLabel(nodeCode)
+
       return {
         ...mission,
         node: nodeCode,
@@ -78,9 +80,11 @@ export const Route = createFileRoute('/api/warframe/archonHunt')({
 
           // Transform the world state archon hunt data
           const now = Date.now()
+
           const active = Array.isArray(data.LiteSorties)
             ? data.LiteSorties.find((mission: WorldStateArchonHunt) => isActiveMission(mission, now))
             : undefined
+
           if (active) {
             return Response.json(await transformArchonHuntData(active))
           }

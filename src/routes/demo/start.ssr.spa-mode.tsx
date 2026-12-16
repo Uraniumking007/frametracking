@@ -13,7 +13,7 @@ function RouteComponent() {
   >([])
 
   useEffect(() => {
-    getPunkSongs().then(setPunkSongs)
+    getPunkSongs().then(setPunkSongs).catch(console.error)
   }, [])
 
   return (

@@ -15,6 +15,7 @@ async function resolveInvasionData(invasions: any[]): Promise<any[]> {
         const attackerFaction = await resolveFactionLabel(
           inv.Faction || inv.attackerFaction,
         )
+
         const defenderFaction = await resolveFactionLabel(
           inv.DefenderFaction || inv.defenderFaction,
         )
@@ -23,12 +24,15 @@ async function resolveInvasionData(invasions: any[]): Promise<any[]> {
         const formatReward = async (reward: any): Promise<string> => {
           if (!reward) return ''
           const parts: string[] = []
+
           try {
             if (Array.isArray(reward.countedItems)) {
               for (const it of reward.countedItems) {
                 const qty = it.ItemCount || it.count || it.quantity || it.qty
+
                 const itemType =
                   it.ItemType || it.type || it._id || it.item || it.name
+
                 if (itemType) {
                   try {
                     // Use server-side WFCD items resolver
@@ -47,6 +51,7 @@ async function resolveInvasionData(invasions: any[]): Promise<any[]> {
           } catch (error) {
             console.error('Error formatting reward:', error)
           }
+
           return parts.join(' + ')
         }
 
@@ -68,8 +73,10 @@ async function resolveInvasionData(invasions: any[]): Promise<any[]> {
           resolvedAttackerFaction: attackerFaction,
           resolvedDefenderFaction: defenderFaction,
           resolvedRewardText: rewardText,
+          attackerRewardText: atkRewardText,
+          defenderRewardText: defRewardText,
         }
-      } catch (error) {
+      } catch {
         // Return original data if resolution fails
         return inv
       }

@@ -34,7 +34,6 @@ let globalArbitrationData: ArbitrationScheduleData = {
   parsedRotations: [],
 }
 
-let forceUpdateCounter = 0
 let forceUpdateCallbacks: Set<() => void> = new Set()
 
 // Cache for parsed rotations
@@ -57,9 +56,9 @@ function parseScheduleText(
     .split('\n')
     .filter(Boolean)
     .map((r) => r.split(','))
-    .map(([tsStr, code]) => ({
+    .map(([tsStr, code = '']) => ({
       ts: Number(tsStr) * 1000,
-      code: code?.trim() || '',
+      code: code.trim() || '',
     }))
     .filter((x) => Number.isFinite(x.ts) && x.code)
     .sort((a, b) => a.ts - b.ts)
@@ -87,6 +86,7 @@ async function getCachedNodeResolution(code: string) {
 
   const result = { label, meta, timestamp: Date.now() }
   rotationCache.set(cacheKey, result)
+
   return result
 }
 
@@ -97,6 +97,7 @@ async function resolveRotationLabels(
   const resolvedRotations = await Promise.all(
     rotations.map(async (rotation) => {
       const { label, meta } = await getCachedNodeResolution(rotation.code)
+
       return {
         ...rotation,
         label,
@@ -109,7 +110,6 @@ async function resolveRotationLabels(
 }
 
 function forceUpdate() {
-  forceUpdateCounter++
   forceUpdateCallbacks.forEach((callback) => callback())
 }
 
@@ -129,6 +129,7 @@ async function fetchScheduleData(): Promise<void> {
 
     // Resolve labels for current and next few rotations
     const now = Date.now()
+
     const relevantRotations = parsedRotations
       .filter(
         (r) => r.ts <= now + 2 * 60 * 60 * 1000, // Next 2 hours
@@ -142,6 +143,7 @@ async function fetchScheduleData(): Promise<void> {
       const resolved = resolvedRotations.find(
         (r) => r.ts === rotation.ts && r.code === rotation.code,
       )
+
       return resolved || rotation
     })
 
@@ -171,6 +173,7 @@ function refreshScheduleData(): Promise<void> {
     ...globalArbitrationData,
     lastUpdated: null, // Force refresh
   }
+
   return fetchScheduleData()
 }
 
@@ -178,6 +181,7 @@ function getCurrentRotation():
   | ArbitrationScheduleData['parsedRotations'][0]
   | null {
   const now = Date.now()
+
   return (
     globalArbitrationData.parsedRotations.filter((r) => r.ts <= now).pop() ||
     null
@@ -188,6 +192,7 @@ function getUpcomingRotations(
   limit: number = 6,
 ): ArbitrationScheduleData['parsedRotations'] {
   const now = Date.now()
+
   return globalArbitrationData.parsedRotations
     .filter((r) => r.ts > now)
     .slice(0, limit)
@@ -204,7 +209,7 @@ function startAutoRefresh() {
       globalArbitrationData.lastUpdated &&
       Date.now() - globalArbitrationData.lastUpdated > 30_000
     ) {
-      fetchScheduleData()
+      void fetchScheduleData()
     }
   }, 30_000)
 }
@@ -217,6 +222,7 @@ export function useArbitrationStore(): ArbitrationStore {
     const callback = () => {
       setUpdateCounter((prev) => prev + 1)
     }
+
     forceUpdateCallbacks.add(callback)
 
     // Start auto-refresh
@@ -227,7 +233,7 @@ export function useArbitrationStore(): ArbitrationStore {
       !globalArbitrationData.scheduleText &&
       !globalArbitrationData.isLoading
     ) {
-      fetchScheduleData()
+      void fetchScheduleData()
     }
 
     return () => {

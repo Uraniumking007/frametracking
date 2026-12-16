@@ -8,10 +8,11 @@ export const Route = createFileRoute('/api/warframe/worldstate')({
       GET: async ({ request }) => {
         try {
           const worldstate = await fetchWorldState(getPlatformFromUrl(request.url))
+
           return new Response(JSON.stringify(worldstate), {
             headers: { 'Content-Type': 'application/json' },
           })
-        } catch (error) {
+        } catch {
           return new Response(
             JSON.stringify({ error: 'Failed to fetch world state' }),
             { status: 500, headers: { 'Content-Type': 'application/json' } },

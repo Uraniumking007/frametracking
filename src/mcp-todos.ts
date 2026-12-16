@@ -36,6 +36,7 @@ export function addTodo(title: string) {
 export function subscribeToTodos(callback: (todos: Todo[]) => void) {
   subscribers.push(callback)
   callback(todos)
+
   return () => {
     subscribers = subscribers.filter((cb) => cb !== callback)
   }

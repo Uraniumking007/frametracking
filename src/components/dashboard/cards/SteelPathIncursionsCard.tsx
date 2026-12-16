@@ -8,28 +8,31 @@ import { useQuery } from '@tanstack/react-query'
 
 // Faction color mapping for visual indicators
 const factionColors = {
-  grineer: 'bg-red-500/20 text-red-300 border-red-400/30',
-  corpus: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
+  grineer: 'bg-red-500/20 text-destructive-foreground border-red-400/30',
+  corpus: 'bg-primary/20 text-primary border-primary/30',
   infested: 'bg-green-500/20 text-green-300 border-green-400/30',
   orokin: 'bg-purple-500/20 text-purple-300 border-purple-400/30',
-  narmer: 'bg-orange-500/20 text-orange-300 border-orange-400/30',
+  narmer: 'bg-steel/20 text-steel border-steel/30',
   crossfire: 'bg-yellow-500/20 text-yellow-300 border-yellow-400/30',
 } as const
 
 // Default color for unknown factions
-const defaultFactionColor = 'bg-slate-500/20 text-slate-300 border-slate-400/30'
+const defaultFactionColor = 'bg-slate-500/20 text-secondary-foreground border-border'
 
 function getFactionColor(factionLabel: string): string {
   const normalizedFaction = factionLabel.toLowerCase()
+
   return (
-    factionColors[normalizedFaction as keyof typeof factionColors] ||
+    new Map(Object.entries(factionColors)).get(normalizedFaction) ||
     defaultFactionColor
   )
 }
 
 async function fetchSpIncursions(): Promise<SteelPathIncursion[]> {
   const res = await fetch('/api/warframe/sp-incursions-today')
+
   if (!res.ok) throw new Error('Failed to fetch SP incursions')
+
   return res.json()
 }
 
@@ -39,6 +42,7 @@ export function SteelPathIncursionsCard({ full = false }: { full?: boolean }) {
     queryFn: fetchSpIncursions,
     staleTime: 15 * 60_000, // 15 minutes - SP incursions change daily
   })
+
   const data = spIncursions.data ?? []
   // Count active incursions for collapsed view
   const activeIncursionsCount = data.length || 0
@@ -54,9 +58,9 @@ export function SteelPathIncursionsCard({ full = false }: { full?: boolean }) {
         <IncursionsExpanded isLoading={spIncursions.isLoading} data={data} />
       }
     >
-      <Card className="group hover:shadow-xl transition-all duration-300 border-slate-700/50 bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm hover:from-slate-800/70 hover:to-slate-900/70 flex flex-col h-72 md:h-80 overflow-hidden">
-        <CardHeader className="px-4 border-b border-slate-700/30">
-          <CardTitle className="flex items-center gap-2 text-white">
+      <Card className="group hover:shadow-xl transition-all duration-300 border-border bg-gradient-to-br from-muted/50 to-card/50 backdrop-blur-sm hover:from-muted/70 hover:to-card/70 flex flex-col h-72 md:h-80 overflow-hidden">
+        <CardHeader className="px-4 border-b border-border">
+          <CardTitle className="flex items-center gap-2 text-foreground">
             <div className="w-2 h-2 bg-amber-400 rounded-full"></div>
             Steel Path Incursions
           </CardTitle>
@@ -65,22 +69,22 @@ export function SteelPathIncursionsCard({ full = false }: { full?: boolean }) {
           {spIncursions.isLoading ? (
             <div className="space-y-3">
               <div className="flex gap-2">
-                <Skeleton className="h-6 w-20 bg-slate-700" />
-                <Skeleton className="h-6 w-24 bg-slate-700" />
-                <Skeleton className="h-6 w-20 bg-slate-700" />
+                <Skeleton className="h-6 w-20 bg-secondary" />
+                <Skeleton className="h-6 w-24 bg-secondary" />
+                <Skeleton className="h-6 w-20 bg-secondary" />
               </div>
             </div>
           ) : spIncursions.data && spIncursions.data.length > 0 ? (
             <IncursionsList
-              data={spIncursions.data ?? []}
+              data={spIncursions.data}
               limit={full ? undefined : 3}
             />
           ) : (
-            <div className="text-slate-400 text-sm text-center py-4">
-              <div className="text-slate-400 text-sm mb-2">
+            <div className="text-muted-foreground text-sm text-center py-4">
+              <div className="text-muted-foreground text-sm mb-2">
                 No active incursions
               </div>
-              <div className="text-slate-500 text-xs">
+              <div className="text-muted-foreground text-xs">
                 Check back later for new Steel Path activities
               </div>
             </div>
@@ -102,9 +106,9 @@ function IncursionsExpanded({
     return (
       <div className="space-y-3">
         <div className="flex gap-2">
-          <Skeleton className="h-6 w-24 bg-slate-700" />
-          <Skeleton className="h-6 w-24 bg-slate-700" />
-          <Skeleton className="h-6 w-28 bg-slate-700" />
+          <Skeleton className="h-6 w-24 bg-secondary" />
+          <Skeleton className="h-6 w-24 bg-secondary" />
+          <Skeleton className="h-6 w-28 bg-secondary" />
         </div>
       </div>
     )
@@ -126,20 +130,20 @@ function IncursionsList({
 
   return (
     <div className="space-y-3">
-      {displayData.map((incursion, index) => {
+      {displayData.map((incursion) => {
         const factionColor = getFactionColor(incursion.factionLabel)
 
         return (
           <div
-            key={index}
-            className="p-3 rounded-lg bg-slate-700/30 hover:bg-slate-700/50 transition-colors border border-slate-600/30"
+            key={incursion.code}
+            className="p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors border border-border"
           >
             <div className="flex items-center justify-center gap-3">
               <div className="flex-1">
-                <div className="text-sm font-medium text-slate-200">
+                <div className="text-sm font-medium text-foreground">
                   {incursion.label}
                 </div>
-                <div className="text-xs text-slate-400">
+                <div className="text-xs text-muted-foreground">
                   {incursion.missionType || 'Steel Path Incursion'}
                 </div>
               </div>

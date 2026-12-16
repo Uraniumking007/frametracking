@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { useStore } from "@tanstack/react-store";
 import { Store } from "@tanstack/store";
 
@@ -40,11 +41,14 @@ function loadPrefsFromStorage(): DashboardPrefs {
 
   try {
     const raw = localStorage.getItem("dashboard_prefs");
+
     if (raw) {
-      const savedPrefs = JSON.parse(raw);
-      if (savedPrefs && typeof savedPrefs === "object") {
+      const savedPrefs = z.record(z.string(), z.boolean()).safeParse(JSON.parse(raw));
+
+      if (savedPrefs.success) {
         // Merge with defaults to ensure all keys exist
-        const mergedPrefs = { ...defaultPrefs, ...savedPrefs };
+        const mergedPrefs = { ...defaultPrefs, ...savedPrefs.data };
+
         return mergedPrefs;
       }
     }
@@ -107,6 +111,7 @@ export function useDashboardPrefs(): DashboardPrefs {
 export function togglePref(key: keyof DashboardPrefs): void {
   if (typeof window === "undefined") {
     console.warn("Cannot toggle preferences on server side");
+
     return;
   }
 
@@ -124,6 +129,7 @@ export function togglePref(key: keyof DashboardPrefs): void {
 export function setPref(key: keyof DashboardPrefs, value: boolean): void {
   if (typeof window === "undefined") {
     console.warn("Cannot set preferences on server side");
+
     return;
   }
 

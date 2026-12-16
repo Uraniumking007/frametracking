@@ -23,11 +23,14 @@ export const Route = createFileRoute('/demo/api/tq-todos')({
       },
       POST: async ({ request }) => {
         const name = await request.json()
+
         const todo = {
           id: todos.length + 1,
           name,
         }
+
         todos.push(todo)
+
         return Response.json(todo)
       },
     },

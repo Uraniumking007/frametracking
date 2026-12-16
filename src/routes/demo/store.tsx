@@ -9,6 +9,7 @@ export const Route = createFileRoute('/demo/store')({
 
 function FirstName() {
   const firstName = useStore(store, (state) => state.firstName)
+
   return (
     <input
       type="text"
@@ -23,6 +24,7 @@ function FirstName() {
 
 function LastName() {
   const lastName = useStore(store, (state) => state.lastName)
+
   return (
     <input
       type="text"
@@ -37,6 +39,7 @@ function LastName() {
 
 function FullName() {
   const fName = useStore(fullName)
+
   return (
     <div className="bg-white/10 rounded-lg px-4 py-2 outline-none ">
       {fName}

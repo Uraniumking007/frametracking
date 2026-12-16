@@ -7,6 +7,7 @@ export const Route = createFileRoute('/api/warframe/sp-incursions-today')({
       GET: async () => {
         try {
           const data = await getSpIncursionsTodayText()
+
           return Response.json(data)
         } catch (err: any) {
           return Response.json(

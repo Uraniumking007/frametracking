@@ -27,9 +27,11 @@ async function resolveNodeLabelsBatch(
     validCodes.map(async (code) => {
       try {
         const label = await resolveNodeLabel(code);
+
         return { code, label };
       } catch (error) {
         console.warn(`Failed to resolve node label for ${code}:`, error);
+
         return { code, label: code };
       }
     })
@@ -37,6 +39,7 @@ async function resolveNodeLabelsBatch(
 
   // Convert to map
   const result: Record<string, string> = {};
+
   for (const { code, label } of resolutions) {
     result[code] = label;
   }

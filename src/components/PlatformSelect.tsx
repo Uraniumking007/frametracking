@@ -19,17 +19,18 @@ const platforms: { label: string; value: Platform }[] = [
 
 export function PlatformSelect() {
   const navigate = useNavigate()
-  const search = useSearch({ strict: false }) as { platform?: unknown }
-  const platform = typeof search.platform === 'string' ? search.platform : null
-  const value = validatePlatform(platform)
+  const search: {platform?: string} = useSearch({ strict: false })
+  const platform = validatePlatform(search.platform ?? null)
+  const value = platform
 
   useEffect(() => {
-    if (platform) return
+    if (search.platform) return
     const saved = validatePlatform(localStorage.getItem('platform'))
+
     if (saved !== 'pc') {
       void navigate({ to: '.', search: (current) => ({ ...current, platform: saved }), replace: true })
     }
-  }, [navigate, platform])
+  }, [navigate, search.platform])
 
   const onChange = (next: Platform) => {
     localStorage.setItem('platform', next)
@@ -38,10 +39,10 @@ export function PlatformSelect() {
 
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label="Platform" className="h-10 w-auto min-w-[4.5rem] border-slate-800 bg-slate-900 text-slate-100">
+      <SelectTrigger aria-label="Platform" className="h-10 w-auto min-w-[4.5rem] border-border bg-card text-foreground">
         <SelectValue placeholder="Platform" />
       </SelectTrigger>
-      <SelectContent className="dark border-slate-800 bg-slate-900 text-slate-100">
+      <SelectContent className="dark border-border bg-card text-foreground">
         {platforms.map((p) => (
           <SelectItem key={p.value} value={p.value}>
             {p.label}

@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react'
  * @returns {Date} The current time that updates every second
  */
 export function useTime(): Date {
-  const [time, setTime] = useState(new Date())
+  const [time, setTime] = useState(() => new Date())
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -26,25 +26,18 @@ export function useTime(): Date {
 export function useTimeRemaining(
   targetDate: string | Date | null | undefined,
 ): string {
-  const currentTime = useTime()
+  return formatTimeRemaining(targetDate, useTime())
+}
 
+export function formatTimeRemaining(
+  targetDate: string | Date | null | undefined,
+  currentTime: Date,
+): string {
   if (!targetDate) return ''
 
-  let target: Date
+  const target = targetDate instanceof Date ? targetDate :
+    new Date(/^\d{12,}$/.test(targetDate) ? Number(targetDate) : targetDate)
 
-  // Handle direct unix timestamp (as number or numeric string), as in 1760769210266
-  if (
-    typeof targetDate === 'number' ||
-    (typeof targetDate === 'string' &&
-      /^\d+$/.test(targetDate) &&
-      targetDate.length >= 12)
-  ) {
-    // treat as ms timestamp
-    target = new Date(Number(targetDate))
-  } else {
-    // try parse as regular date string
-    target = new Date(targetDate)
-  }
   if (isNaN(target.getTime())) return ''
 
   const timeLeft = target.getTime() - currentTime.getTime()
@@ -59,4 +52,3 @@ export function useTimeRemaining(
     ? `${hours}h ${minutes}m ${seconds}s`
     : `${minutes}m ${seconds}s`
 }
-

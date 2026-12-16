@@ -14,15 +14,20 @@ export const Route = createFileRoute('/demo/api/mcp-todos')({
                 setTimeout(ping, 1000)
               } catch {}
             }
+
             ping()
+
             const unsubscribe = subscribeToTodos((todos) => {
               controller.enqueue(`data: ${JSON.stringify(todos)}\n\n`)
             })
+
             const todos = getTodos()
             controller.enqueue(`data: ${JSON.stringify(todos)}\n\n`)
+
             return () => unsubscribe()
           },
         })
+
         return new Response(stream, {
           headers: { 'Content-Type': 'text/event-stream' },
         })
@@ -30,6 +35,7 @@ export const Route = createFileRoute('/demo/api/mcp-todos')({
       POST: async ({ request }) => {
         const { title } = await request.json()
         addTodo(title)
+
         return Response.json(getTodos())
       },
     },

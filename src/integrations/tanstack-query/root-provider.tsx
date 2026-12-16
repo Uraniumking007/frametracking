@@ -3,15 +3,13 @@ import { createQueryClient } from '@/lib/query/query-config'
 
 // Global singleton pattern to ensure only one QueryClient instance exists
 // and persists across hot-reloads in development
-const globalForQueryClient = globalThis as unknown as {
-  queryClient: QueryClient | undefined
-}
+declare global { var queryClient: QueryClient | undefined }
 
 export function getContext() {
   // Reuse existing client if available (prevents creating multiple instances)
-  if (globalForQueryClient.queryClient) {
+  if (globalThis.queryClient) {
     return {
-      queryClient: globalForQueryClient.queryClient,
+      queryClient: globalThis.queryClient,
     }
   }
 
@@ -19,7 +17,7 @@ export function getContext() {
 
   // Store in global for development hot-reload persistence
   if (process.env.NODE_ENV !== 'production') {
-    globalForQueryClient.queryClient = queryClient
+    globalThis.queryClient = queryClient
   }
 
   return {

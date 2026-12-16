@@ -44,6 +44,7 @@ const addTodo = createServerFn({ method: 'POST' })
     const todos = await readTodos()
     todos.push({ id: todos.length + 1, name: data })
     await fs.promises.writeFile(TODOS_FILE, JSON.stringify(todos, null, 2))
+
     return todos
   })
 
@@ -54,15 +55,15 @@ export const Route = createFileRoute('/demo/start/server-funcs')({
 
 function Home() {
   const router = useRouter()
-  let todos = Route.useLoaderData()
+  const todos = Route.useLoaderData()
 
   const [todo, setTodo] = useState('')
 
   const submitTodo = useCallback(async () => {
-    todos = await addTodo({ data: todo })
+    await addTodo({ data: todo })
     setTodo('')
-    router.invalidate()
-  }, [addTodo, todo])
+    await router.invalidate()
+  }, [router, todo])
 
   return (
     <div
@@ -75,7 +76,7 @@ function Home() {
       <div className="w-full max-w-2xl p-8 rounded-xl backdrop-blur-md bg-black/50 shadow-xl border-8 border-black/10">
         <h1 className="text-2xl mb-4">Start Server Functions - Todo Example</h1>
         <ul className="mb-4 space-y-2">
-          {todos?.map((t) => (
+          {todos.map((t) => (
             <li
               key={t.id}
               className="bg-white/10 border border-white/20 rounded-lg p-3 backdrop-blur-sm shadow-md"
@@ -91,15 +92,15 @@ function Home() {
             onChange={(e) => setTodo(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
-                submitTodo()
+                void submitTodo()
               }
             }}
             placeholder="Enter a new todo..."
             className="w-full px-4 py-3 rounded-lg border border-white/20 bg-white/10 backdrop-blur-sm text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent"
           />
-          <button
+          <button type="button"
             disabled={todo.trim().length === 0}
-            onClick={submitTodo}
+            onClick={() => void submitTodo()}
             className="bg-blue-500 hover:bg-blue-600 disabled:bg-blue-500/50 disabled:cursor-not-allowed text-white font-bold py-3 px-4 rounded-lg transition-colors"
           >
             Add todo

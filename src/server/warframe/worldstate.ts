@@ -17,18 +17,23 @@ async function fetchWorldStateSource(url: string) {
   const userAgent =
     process.env.WARFRAME_USER_AGENT?.trim() ||
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
+
   const response = await fetch(url, {
     headers: { Accept: 'application/json', 'User-Agent': userAgent },
     cache: 'no-store',
     signal: AbortSignal.timeout(5000),
   })
+
   if (!response.ok) {
     throw new Error(`World state request to ${new URL(url).host} failed (${response.status})`)
   }
+
   const data = await response.json()
+
   if (!Array.isArray(data?.Sorties) || !Array.isArray(data.ActiveMissions)) {
     throw new Error(`Invalid world state from ${new URL(url).host}`)
   }
+
   return data
 }
 
@@ -37,6 +42,7 @@ async function fetchFromWarframeApi(platform: keyof typeof officialHosts) {
     return await fetchWorldStateSource(`https://${officialHosts[platform]}/cdn/worldState.php`)
   } catch (error) {
     if (platform !== 'pc') throw error
+
     return fetchWorldStateSource('https://oracle.browse.wf/worldState.min.json')
   }
 }
@@ -61,6 +67,7 @@ export async function fetchWorldState(platform = "pc"): Promise<any> {
      * @see Section 3.2 of the architecture report.
      */
     const resolvedPlatform = validatePlatform(platform)
+
     const data = await serverQueryClient.fetchQuery({
       queryKey: getWorldStateQueryKey(resolvedPlatform),
       queryFn: () => fetchFromWarframeApi(resolvedPlatform),

@@ -1,4 +1,5 @@
-import { formatDistanceToNow } from 'date-fns'
+import { useTime } from '@/hooks/use-time'
+import { formatDistance } from 'date-fns'
 import { AlertTriangle, Clock, Gift, MapPin } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -51,9 +52,9 @@ export const AlertsCard = memo(function AlertsCard(props: {
 
   return (
     <ExpandableCard title={title} expanded={expandedContent}>
-      <Card className="group hover:shadow-xl transition-all duration-300 border-slate-700/50 bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm hover:from-slate-800/70 hover:to-slate-900/70 flex flex-col h-72 md:h-80 overflow-hidden">
-        <CardHeader className="px-4 border-b border-slate-700/30">
-          <CardTitle className="flex items-center gap-2 text-white">
+      <Card className="group hover:shadow-xl transition-all duration-300 border-border bg-gradient-to-br from-muted/50 to-card/50 backdrop-blur-sm hover:from-muted/70 hover:to-card/70 flex flex-col h-72 md:h-80 overflow-hidden">
+        <CardHeader className="px-4 border-b border-border">
+          <CardTitle className="flex items-center gap-2 text-foreground">
             <div className="relative">
               <div className="w-2 h-2 bg-red-400 rounded-full animate-pulse"></div>
               <div className="absolute inset-0 w-2 h-2 bg-red-300 rounded-full animate-ping opacity-30"></div>
@@ -95,9 +96,9 @@ const AlertsExpanded = memo(function AlertsExpanded({
         <div className="w-full max-w-full">
           <div className="space-y-3">
             <div className="flex gap-2">
-              <Skeleton className="h-6 w-24 bg-slate-700/50" />
-              <Skeleton className="h-6 w-20 bg-slate-700/50" />
-              <Skeleton className="h-6 w-28 bg-slate-700/50" />
+              <Skeleton className="h-6 w-24 bg-secondary/50" />
+              <Skeleton className="h-6 w-20 bg-secondary/50" />
+              <Skeleton className="h-6 w-28 bg-secondary/50" />
             </div>
           </div>
         </div>
@@ -108,9 +109,9 @@ const AlertsExpanded = memo(function AlertsExpanded({
   if (!data || data.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-8 text-center">
-        <AlertTriangle className="w-12 h-12 text-slate-400 mb-3" />
-        <div className="text-slate-400 text-sm">No active alerts</div>
-        <div className="text-slate-500 text-xs mt-1">
+        <AlertTriangle className="w-12 h-12 text-muted-foreground mb-3" />
+        <div className="text-muted-foreground text-sm">No active alerts</div>
+        <div className="text-muted-foreground text-xs mt-1">
           Alerts will appear here when available
         </div>
       </div>
@@ -137,22 +138,22 @@ const AlertsTable = memo(function AlertsTable({
     return (
       <div className="space-y-3">
         <div className="flex gap-2">
-          <Skeleton className="h-6 w-24 bg-slate-700/50" />
-          <Skeleton className="h-6 w-20 bg-slate-700/50" />
-          <Skeleton className="h-6 w-28 bg-slate-700/50" />
+          <Skeleton className="h-6 w-24 bg-secondary/50" />
+          <Skeleton className="h-6 w-20 bg-secondary/50" />
+          <Skeleton className="h-6 w-28 bg-secondary/50" />
         </div>
       </div>
     );
   }
 
   const rows = data || [];
-  const slice = typeof limit === "number" ? rows.slice(0, limit) : rows;
+  const slice = limit !== undefined ? rows.slice(0, limit) : rows;
 
   if (slice.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-6 text-center">
-        <AlertTriangle className="w-8 h-8 text-slate-400 mb-2" />
-        <div className="text-slate-400 text-sm">No active alerts</div>
+        <AlertTriangle className="w-8 h-8 text-muted-foreground mb-2" />
+        <div className="text-muted-foreground text-sm">No active alerts</div>
       </div>
     );
   }
@@ -182,12 +183,13 @@ function useAlertRewards(alert: Alert) {
       for (const item of missionReward.countedItems) {
         const identifier =
           safeText(item.type) || safeText(item._id) || safeText(item.item)
+
         if (identifier) identifiers.push(identifier)
       }
     }
 
     return identifiers
-  }, [alert.MissionInfo.missionReward])
+  }, [alert.MissionInfo])
 
   const { resolvedNames, isLoading } = useResolvedItemNames(itemIdentifiers)
 
@@ -198,6 +200,7 @@ function useAlertRewards(alert: Alert) {
     // Check for item string first
     const itemStr =
       safeText(missionReward.itemString) || safeText(missionReward.asString)
+
     if (itemStr) {
       parts.push(itemStr)
     } else {
@@ -205,11 +208,14 @@ function useAlertRewards(alert: Alert) {
       if (Array.isArray(missionReward.countedItems)) {
         for (const item of missionReward.countedItems) {
           const qty = item.count || item.quantity || item.qty
+
           const identifier =
             safeText(item.type) || safeText(item._id) || safeText(item.item)
+
           const name = identifier
             ? resolvedNames[identifier] || identifier
             : safeText(item.name)
+
           if (name) {
             parts.push(`${qty ? `${qty}x ` : ''}${name}`)
           }
@@ -226,6 +232,7 @@ function useAlertRewards(alert: Alert) {
         const resolvedItems = missionReward.items.map(
           (item: string) => resolvedNames[item] || item,
         )
+
         if (resolvedItems.length) {
           parts.push(resolvedItems.join(' + '))
         }
@@ -233,16 +240,18 @@ function useAlertRewards(alert: Alert) {
     }
 
     return parts.length ? parts.join(' + ') : '—'
-  }, [alert.MissionInfo.missionReward, resolvedNames])
+  }, [alert.MissionInfo, resolvedNames])
 
   return { rewardText, isLoading }
 }
 
 // Custom hook to process alert expiration
 function useAlertExpiration(alert: Alert) {
+  const now = useTime()
+
   return useMemo(() => {
     const raw =
-      Number(alert.Expiry.$date.$numberLong) ||
+      Number(alert.Expiry?.$date.$numberLong) ||
       Number(alert.ExpiryTime) ||
       Number(alert.Expiration) ||
       Number(alert.ExpiryDate)
@@ -250,13 +259,14 @@ function useAlertExpiration(alert: Alert) {
     if (!raw) return { expiresText: '—', isExpiringSoon: false }
 
     const exp = new Date(raw)
+
     if (isNaN(exp.getTime())) return { expiresText: '—', isExpiringSoon: false }
 
-    const expiresText = formatDistanceToNow(exp, { addSuffix: true })
-    const isExpiringSoon = exp.getTime() - Date.now() < 30 * 60 * 1000 // 30 minutes
+    const expiresText = formatDistance(exp, now, { addSuffix: true })
+    const isExpiringSoon = exp.getTime() - now.getTime() < 30 * 60 * 1000 // 30 minutes
 
     return { expiresText, isExpiringSoon }
-  }, [alert.Expiry, alert.ExpiryTime, alert.Expiration, alert.ExpiryDate])
+  }, [now, alert.Expiry, alert.ExpiryTime, alert.Expiration, alert.ExpiryDate])
 }
 
 const AlertRow = memo(function AlertRow({ alert }: AlertRowProps) {
@@ -271,18 +281,19 @@ const AlertRow = memo(function AlertRow({ alert }: AlertRowProps) {
   const locationText = useMemo(() => {
     const missionType =
       resolveMissionType(alert.MissionInfo.missionType) || 'Unknown Mission'
+
     return `${resolvedLocation} • ${missionType}`
   }, [resolvedLocation, alert.MissionInfo.missionType])
 
   return (
-    <div className="group p-3 rounded-lg bg-slate-700/30 border border-slate-600/30 hover:bg-slate-700/50 hover:border-slate-500/50 transition-all duration-200">
+    <div className="group p-3 rounded-lg bg-secondary/30 border border-border hover:bg-secondary/50 hover:border-border transition-all duration-200">
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0 mt-0.5">
-          <MapPin className="w-4 h-4 text-slate-400" />
+          <MapPin className="w-4 h-4 text-muted-foreground" />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <div className="text-sm font-medium text-slate-200 truncate">
+            <div className="text-sm font-medium text-foreground truncate">
               {locationLoading ? 'Loading location...' : locationText}
             </div>
           </div>
@@ -297,10 +308,10 @@ const AlertRow = memo(function AlertRow({ alert }: AlertRowProps) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1">
               <Clock
-                className={`w-3 h-3 ${isExpiringSoon ? 'text-red-400' : 'text-slate-400'}`}
+                className={`w-3 h-3 ${isExpiringSoon ? 'text-destructive-foreground' : 'text-muted-foreground'}`}
               />
               <span
-                className={`text-xs ${isExpiringSoon ? 'text-red-300 font-medium' : 'text-slate-400'}`}
+                className={`text-xs ${isExpiringSoon ? 'text-destructive-foreground font-medium' : 'text-muted-foreground'}`}
               >
                 {expiresText}
               </span>

@@ -11,6 +11,7 @@ export const Route = createFileRoute('/api/warframe/cycles')({
             const minutes = Math.floor((totalSeconds % 3600) / 60)
             const seconds = totalSeconds % 60
             const pad = (n: number) => n.toString().padStart(2, '0')
+
             return hours > 0
               ? `${hours}:${pad(minutes)}:${pad(seconds)}`
               : `${minutes}:${pad(seconds)}`
@@ -32,8 +33,10 @@ export const Route = createFileRoute('/api/warframe/cycles')({
           const cyclesSinceVallis = Math.trunc(
             (now - EPOCH_VALLIS) / cycleLenVallis,
           )
+
           const cycleStartVallis =
             EPOCH_VALLIS + cyclesSinceVallis * cycleLenVallis
+
           const coldStart = cycleStartVallis + warmLenVallis
           const cycleEndVallis = cycleStartVallis + cycleLenVallis
           const isCold = now > coldStart
@@ -56,9 +59,11 @@ export const Route = createFileRoute('/api/warframe/cycles')({
           const cyclesSinceCetus = Math.trunc(
             (now - EPOCH_CETUS) / cetusCycleLen,
           )
+
           const cycleStartCetus = EPOCH_CETUS + cyclesSinceCetus * cetusCycleLen
           const cetusElapsed = now - cycleStartCetus
           const isDay = cetusElapsed < cetusDayLen
+
           const stateEndCetus = isDay
             ? cycleStartCetus + cetusDayLen
             : cycleStartCetus + cetusCycleLen
@@ -73,17 +78,22 @@ export const Route = createFileRoute('/api/warframe/cycles')({
           // Derived to match: Vome 13m22s at ANCHOR (phase order Fass then Vome)
           const phaseLenCambion = 30 * 60 * 1000
           const cambionCycleLen = phaseLenCambion * 2
+
           const targetElapsedCambion =
             phaseLenCambion + (phaseLenCambion - 802_000)
+
           const EPOCH_CAMBION = ANCHOR - targetElapsedCambion
 
           const cyclesSinceCambion = Math.trunc(
             (now - EPOCH_CAMBION) / cambionCycleLen,
           )
+
           const cycleStartCambion =
             EPOCH_CAMBION + cyclesSinceCambion * cambionCycleLen
+
           const cambionElapsed = now - cycleStartCambion
           const isFass = cambionElapsed < phaseLenCambion
+
           const stateEndCambion = isFass
             ? cycleStartCambion + phaseLenCambion
             : cycleStartCambion + cambionCycleLen

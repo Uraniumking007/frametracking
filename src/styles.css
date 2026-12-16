@@ -1,21 +1,21 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
-@import 'tw-animate-css';
+@import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
 body {
   @apply m-0;
   font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu',
-    'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu",
+    "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 code {
   font-family:
-    source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+    source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
 }
 
 :root {
@@ -55,25 +55,27 @@ code {
 }
 
 .dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.141 0.005 285.823);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.141 0.005 285.823);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.21 0.006 285.885);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.274 0.006 286.033);
-  --input: oklch(0.274 0.006 286.033);
-  --ring: oklch(0.442 0.017 285.786);
+  color-scheme: dark;
+  --background: #090f15;
+  --foreground: #eef5f7;
+  --card: #101b24;
+  --card-foreground: var(--foreground);
+  --popover: #14212b;
+  --popover-foreground: var(--foreground);
+  --primary: #68e2ca;
+  --primary-foreground: #082821;
+  --secondary: #21313e;
+  --secondary-foreground: #dae8ee;
+  --muted: #192731;
+  --muted-foreground: #a5b8c6;
+  --accent: #203e40;
+  --accent-foreground: #bcfff3;
+  --destructive: #b82346;
+  --destructive-foreground: #ffa5b4;
+  --border: #283943;
+  --input: #405463;
+  --ring: var(--primary);
+  --steel: #ffcd73;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -90,6 +92,7 @@ code {
 }
 
 @theme inline {
+  --color-steel: var(--steel, #865300);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -182,7 +185,7 @@ code {
 
   .dashboard-intel {
     padding-inline-start: clamp(1rem, 2vw, 2rem);
-    border-inline-start: 1px solid #29364b;
+    border-inline-start: 1px solid var(--border);
   }
 }
 
@@ -192,11 +195,11 @@ code {
   column-gap: 1.5rem;
 }
 
-.dashboard-split [data-slot='expandable-preview'] {
-  border-top: 1px solid #29364b;
+.dashboard-split [data-slot="expandable-preview"] {
+  border-top: 1px solid var(--border);
 }
 
-.dashboard-split [data-slot='expandable-preview'] > [data-slot='card'] {
+.dashboard-split [data-slot="expandable-preview"] > [data-slot="card"] {
   height: auto;
   gap: 0.75rem;
   padding-block: 0;
@@ -206,18 +209,72 @@ code {
   backdrop-filter: none;
 }
 
-.dashboard-split [data-slot='expandable-preview'] > [data-slot='card'] > [data-slot='card-header'] {
+.dashboard-split
+  [data-slot="expandable-preview"]
+  > [data-slot="card"]
+  > [data-slot="card-header"] {
   min-height: 2.75rem;
   align-content: center;
   padding: 0.875rem 0 0;
   border: 0;
 }
 
-.dashboard-split [data-slot='expandable-preview'] > [data-slot='card'] > [data-slot='card-content'] {
+.dashboard-split
+  [data-slot="expandable-preview"]
+  > [data-slot="card"]
+  > [data-slot="card-content"] {
   overflow: visible;
   padding-inline: 0;
 }
 
-.dashboard-split [data-slot='expandable-details'] {
+.dashboard-split [data-slot="expandable-details"] {
   margin: 0.625rem 0 0.75rem;
+}
+
+.tracker-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--card);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  margin-bottom: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.tracker-banner svg {
+  mask-image: linear-gradient(to right, transparent, black 54%);
+}
+@media (max-width: 760px) {
+  .tracker-banner svg {
+    right: -6rem;
+    opacity: 0.65;
+  }
+  .tracker-banner h1 {
+    max-width: 65%;
+    text-shadow: 0 1px 5px var(--background);
+  }
+  .tracker-banner {
+    background: var(--background);
+  }
+}
+.tracker-content .text-xs,
+.dashboard-split .text-xs {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+.tracker-content .tabular-nums,
+.dashboard-split .tabular-nums {
+  font-family: ui-monospace, monospace;
+}
+.mission-steps > div {
+  position: relative;
+  padding-block: 1.25rem;
+}
+.mission-steps > div:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 3rem;
+  bottom: -1.25rem;
+  left: 11px;
+  border-left: 1px solid var(--input);
 }

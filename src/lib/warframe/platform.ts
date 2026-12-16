@@ -24,12 +24,7 @@ export const DEFAULT_PLATFORM: Platform = 'pc'
  * @returns A validated Platform value (defaults to 'pc' if invalid)
  */
 export function validatePlatform(platformParam: string | null): Platform {
-  if (!platformParam) {
-    return DEFAULT_PLATFORM
-  }
-
-  const normalized = platformParam.toLowerCase() as Platform
-  return VALID_PLATFORMS.includes(normalized) ? normalized : DEFAULT_PLATFORM
+  return validatePlatformStrict(platformParam).platform
 }
 
 /**
@@ -44,8 +39,9 @@ export function validatePlatformStrict(
     return { platform: DEFAULT_PLATFORM, isValid: false }
   }
 
-  const normalized = platformParam.toLowerCase() as Platform
-  const isValid = VALID_PLATFORMS.includes(normalized)
+  const key = String(platformParam).toLowerCase()
+  const normalized = VALID_PLATFORMS.find(p => p === key)
+  const isValid = normalized !== undefined
 
   return {
     platform: isValid ? normalized : DEFAULT_PLATFORM,
@@ -59,8 +55,9 @@ export function validatePlatformStrict(
  * @returns Validated Platform value
  */
 export function getPlatformFromUrl(url: string | URL): Platform {
-  const urlObj = typeof url === 'string' ? new URL(url) : url
+  const urlObj = new URL(url)
   const platformParam = urlObj.searchParams.get('platform')
+
   return validatePlatform(platformParam)
 }
 

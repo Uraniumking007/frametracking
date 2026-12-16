@@ -1,0 +1,83 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react",
+    "jsx-a11y",
+    "vitest",
+    "import"
+  ],
+  "ignorePatterns": [
+    "src/routeTree.gen.ts",
+    "dist/**",
+    ".netlify/**",
+    "coverage/**",
+    "tools/oxlint/anti-slop/**"
+  ],
+  "extends": [
+    "./node_modules/@interfere/landmines/configs/recommended.json"
+  ],
+  "jsPlugins": [
+    {
+      "name": "anti-slop",
+      "specifier": "./tools/oxlint/anti-slop/index.ts"
+    }
+  ],
+  "rules": {
+    "oxc/no-accumulating-spread": "error",
+    "anti-slop/no-array-filter-map": "error",
+    "anti-slop/no-reduce-accumulator-copy": "error",
+    "anti-slop/no-chained-type-assertions": "error",
+    "anti-slop/no-conditional-empty-object-spread": "error",
+    "anti-slop/no-known-value-widening": "error",
+    "anti-slop/no-module-mocking": "error",
+    "anti-slop/no-object-parameters": "error",
+    "anti-slop/no-reflect-apply": "error",
+    "anti-slop/no-reflect-get": "error",
+    "anti-slop/no-runtime-typeof": "error",
+    "anti-slop/no-shape-in-symbol-names": "error",
+    "anti-slop/no-unknown-parameters": "error",
+    "anti-slop/no-unknown-returns": "error",
+    "anti-slop/no-unknown-type-aliases": "error",
+    "anti-slop/no-unsafe-dictionary-type": "error",
+    "anti-slop/no-widen-then-assert": "error",
+    "anti-slop/require-readable-spacing": "error",
+    "anti-slop/require-safety-comment-for-type-assertion": "error",
+    "landmines/max-file-lines": "warn",
+    "landmines/max-exports-per-module": "warn",
+    "landmines/max-files-per-directory": "warn",
+    "landmines/no-prefix-cluster": "warn",
+    "react/no-array-index-key": "warn",
+    "landmines/no-inline-hex-encoding": "error",
+    "landmines/colocated-tests": "error",
+    "landmines/test-file-names": "error",
+    "landmines/test-dir-only-cross-functional": "error",
+    "jsx-a11y/control-has-associated-label": "error",
+    "jsx-a11y/click-events-have-key-events": "error",
+    "react/button-has-type": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-unnecessary-condition": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-floating-promises": "error",
+    "no-throw-literal": "error",
+    "import/no-cycle": "error",
+    "import/no-duplicates": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/components/ui/*.tsx"
+      ],
+      "rules": {
+        "landmines/max-exports-per-module": [
+          "warn",
+          {
+            "max": 16
+          }
+        ]
+      }
+    }
+  ]
+}

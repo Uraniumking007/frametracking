@@ -1,13 +1,15 @@
+import { z } from 'zod'
 import React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import {
+  functionalUpdate,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
   sortingFns,
-  useReactTable,
+  createTable,
 } from '@tanstack/react-table'
 import { compareItems, rankItem } from '@tanstack/match-sorter-utils'
 
@@ -16,7 +18,6 @@ import { makeData } from '@/data/demo-table-data'
 import type {
   Column,
   ColumnDef,
-  ColumnFiltersState,
   FilterFn,
   SortingFn,
 } from '@tanstack/react-table'
@@ -32,6 +33,7 @@ declare module '@tanstack/react-table' {
   interface FilterFns {
     fuzzy: FilterFn<unknown>
   }
+
   interface FilterMeta {
     itemRank: RankingInfo
   }
@@ -56,12 +58,10 @@ const fuzzySort: SortingFn<any> = (rowA, rowB, columnId) => {
   let dir = 0
 
   // Only sort by rank if the column has ranking information
-  if (rowA.columnFiltersMeta[columnId]) {
-    dir = compareItems(
-      rowA.columnFiltersMeta[columnId]?.itemRank!,
-      rowB.columnFiltersMeta[columnId]?.itemRank!,
-    )
-  }
+  const rankA = rowA.columnFiltersMeta[columnId]?.itemRank
+  const rankB = rowB.columnFiltersMeta[columnId]?.itemRank
+
+  if (Object.hasOwn(rowA.columnFiltersMeta,columnId) && Object.hasOwn(rowB.columnFiltersMeta,columnId)) dir = compareItems(rankA, rankB)
 
   // Provide an alphanumeric fallback for when the item ranks are equal
   return dir === 0 ? sortingFns.alphanumeric(rowA, rowB, columnId) : dir
@@ -69,11 +69,6 @@ const fuzzySort: SortingFn<any> = (rowA, rowB, columnId) => {
 
 function TableDemo() {
   const rerender = React.useReducer(() => ({}), {})[1]
-
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    [],
-  )
-  const [globalFilter, setGlobalFilter] = React.useState('')
 
   const columns = React.useMemo<ColumnDef<Person, any>[]>(
     () => [
@@ -109,43 +104,70 @@ function TableDemo() {
   const [data, setData] = React.useState<Person[]>(() => makeData(5_000))
   const refreshData = () => setData((_old) => makeData(50_000)) //stress test
 
-  const table = useReactTable({
-    data,
-    columns,
-    filterFns: {
-      fuzzy: fuzzyFilter, //define as a filter function that can be used in column definitions
-    },
-    state: {
-      columnFilters,
-      globalFilter,
-    },
-    onColumnFiltersChange: setColumnFilters,
-    onGlobalFilterChange: setGlobalFilter,
-    globalFilterFn: 'fuzzy', //apply fuzzy filter to the global filter (most common use case for fuzzy filter)
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(), //client side filtering
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    debugTable: true,
-    debugHeaders: true,
-    debugColumns: false,
-  })
+  const options = React.useMemo(
+    () => ({
+      columns,
+      filterFns: { fuzzy: fuzzyFilter },
+      globalFilterFn: 'fuzzy' as const,
+      getCoreRowModel: getCoreRowModel<Person>(),
+      getFilteredRowModel: getFilteredRowModel<Person>(),
+      getSortedRowModel: getSortedRowModel<Person>(),
+      getPaginationRowModel: getPaginationRowModel<Person>(),
+      renderFallbackValue: null,
+    }),
+    [columns],
+  )
 
-  //apply the fuzzy sort if the fullName column is being filtered
-  React.useEffect(() => {
-    if (table.getState().columnFilters[0]?.id === 'fullName') {
-      if (table.getState().sorting[0]?.id !== 'fullName') {
-        table.setSorting([{ id: 'fullName', desc: false }])
-      }
-    }
-  }, [table.getState().columnFilters[0]?.id])
+  const [state, setState] = React.useState(
+    () =>
+      createTable<Person>({
+        ...options,
+        data,
+        state: {},
+        onStateChange: () => {},
+      }).initialState,
+  )
+
+  const table = React.useMemo(
+    () =>
+      createTable<Person>({
+        ...options,
+        data,
+        state,
+        onStateChange: (update) =>
+          setState((previous) => {
+            const next =
+              functionalUpdate(update, previous)
+
+            const filterChanged =
+              previous.columnFilters !== next.columnFilters ||
+              previous.globalFilter !== next.globalFilter
+
+            if (!filterChanged && previous.sorting === next.sorting) return next
+
+            const sortByName =
+              previous.columnFilters[0]?.id !== 'fullName' &&
+              next.columnFilters[0]?.id === 'fullName' &&
+              next.sorting[0]?.id !== 'fullName'
+
+            return {
+              ...next,
+              sorting: sortByName
+                ? [{ id: 'fullName', desc: false }]
+                : next.sorting,
+              pagination: { ...next.pagination, pageIndex: 0 },
+            }
+          }),
+      }),
+    [options, data, state],
+  )
 
   return (
     <div className="min-h-screen bg-gray-900 p-6">
       <div>
         <DebouncedInput
-          value={globalFilter ?? ''}
-          onChange={(value) => setGlobalFilter(String(value))}
+          value={state.globalFilter ?? ''}
+          onChange={(value) => table.setGlobalFilter(String(value))}
           className="w-full p-3 bg-gray-800 text-white rounded-lg border border-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
           placeholder="Search all columns..."
         />
@@ -180,7 +202,7 @@ function TableDemo() {
                             {{
                               asc: ' 🔼',
                               desc: ' 🔽',
-                            }[header.column.getIsSorted() as string] ?? null}
+                            }[String(header.column.getIsSorted())] ?? null}
                           </div>
                           {header.column.getCanFilter() ? (
                             <div className="mt-2">
@@ -220,28 +242,28 @@ function TableDemo() {
       </div>
       <div className="h-4" />
       <div className="flex flex-wrap items-center gap-2 text-gray-200">
-        <button
+        <button type="button"
           className="px-3 py-1 bg-gray-800 rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={() => table.setPageIndex(0)}
           disabled={!table.getCanPreviousPage()}
         >
           {'<<'}
         </button>
-        <button
+        <button type="button"
           className="px-3 py-1 bg-gray-800 rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={() => table.previousPage()}
           disabled={!table.getCanPreviousPage()}
         >
           {'<'}
         </button>
-        <button
+        <button type="button"
           className="px-3 py-1 bg-gray-800 rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={() => table.nextPage()}
           disabled={!table.getCanNextPage()}
         >
           {'>'}
         </button>
-        <button
+        <button type="button"
           className="px-3 py-1 bg-gray-800 rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={() => table.setPageIndex(table.getPageCount() - 1)}
           disabled={!table.getCanNextPage()}
@@ -285,13 +307,13 @@ function TableDemo() {
         {table.getPrePaginationRowModel().rows.length} Rows
       </div>
       <div className="mt-4 flex gap-2">
-        <button
+        <button type="button"
           onClick={() => rerender()}
           className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
         >
           Force Rerender
         </button>
-        <button
+        <button type="button"
           onClick={() => refreshData()}
           className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
         >
@@ -318,7 +340,7 @@ function Filter({ column }: { column: Column<any, unknown> }) {
   return (
     <DebouncedInput
       type="text"
-      value={(columnFilterValue ?? '') as string}
+      value={z.string().catch('').parse(columnFilterValue)}
       onChange={(value) => column.setFilterValue(value)}
       placeholder={`Search...`}
       className="w-full px-2 py-1 bg-gray-700 text-white rounded-md border border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
@@ -337,25 +359,28 @@ function DebouncedInput({
   onChange: (value: string | number) => void
   debounce?: number
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'>) {
-  const [value, setValue] = React.useState(initialValue)
+  const [draft, setDraft] = React.useState({
+    source: initialValue,
+    value: initialValue,
+  })
+
+  const value = draft.source === initialValue ? draft.value : initialValue
+  const commit = React.useEffectEvent(onChange)
 
   React.useEffect(() => {
-    setValue(initialValue)
-  }, [initialValue])
-
-  React.useEffect(() => {
-    const timeout = setTimeout(() => {
-      onChange(value)
-    }, debounce)
+    if (value === initialValue) return
+    const timeout = setTimeout(() => commit(value), debounce)
 
     return () => clearTimeout(timeout)
-  }, [value])
+  }, [value, initialValue, debounce])
 
   return (
     <input
       {...props}
       value={value}
-      onChange={(e) => setValue(e.target.value)}
+      onChange={(e) =>
+        setDraft({ source: initialValue, value: e.target.value })
+      }
     />
   )
 }

@@ -1,3 +1,4 @@
+import { z } from 'zod'
 // Cached, multi-language dictionary resolver with graceful fallbacks
 // Preference order:
 // 1) oracle.browse.wf/dicts/{lang}.json (fast CDN)
@@ -19,9 +20,11 @@ async function tryFetchJson(
 ): Promise<Record<string, string> | null> {
   try {
     const res = await fetch(url);
+
     if (!res.ok) return null;
-    const data = (await res.json()) as Record<string, string>;
-    return data || null;
+    const data = z.record(z.string(),z.string()).parse(await res.json());
+
+    return data;
   } catch {
     return null;
   }
@@ -31,21 +34,29 @@ export async function fetchDictionary(
   language: string = "en"
 ): Promise<Record<string, string>> {
   const lang = (language || "en").toLowerCase();
-  if (dictCache.has(lang)) return dictCache.get(lang) as Record<string, string>;
+
+  const cached = dictCache.get(lang);
+
+  if (cached) return cached;
 
   const oracle = await tryFetchJson(getOracleUrl(lang));
+
   if (oracle) {
     dictCache.set(lang, oracle);
+
     return oracle;
   }
 
   const github = await tryFetchJson(getGithubUrl(lang));
+
   if (github) {
     dictCache.set(lang, github);
+
     return github;
   }
 
   dictCache.set(lang, {});
+
   return {};
 }
 
@@ -53,7 +64,8 @@ export async function resolveLocalizedText(
   key: string,
   language: string = "en"
 ): Promise<string> {
-  if (!key || typeof key !== "string") return "";
+  if (!key || !z.string().safeParse(key).success) return "";
+
   if (!key.startsWith("/Lotus/Language/")) return key;
 
   const dict = await fetchDictionary(language);
@@ -70,7 +82,7 @@ export async function resolveLocalizedText(
     // Try with common variations
     key.replace("/Lotus/Language/", ""),
     // Try with simplified path
-    key.replace(/^\/Lotus\/Language\/[^\/]+\//, ""),
+    key.replace(/^\/Lotus\/Language\/[^/]+\//, ""),
   ];
 
   // Try fallback patterns

@@ -53,9 +53,15 @@ export const defaultQueryConfig = {
  * This ensures consistent configuration across the application.
  */
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const client = new QueryClient({
     defaultOptions: defaultQueryConfig,
   });
+
+  for (const key of ['wf', 'oracle', 'browse']) {
+    client.setQueryDefaults([key], { refetchInterval: 60_000 })
+  }
+
+  return client
 }
 
 /**

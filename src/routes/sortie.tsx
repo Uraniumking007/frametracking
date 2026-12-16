@@ -1,6 +1,6 @@
+import { validatePlatform } from '@/lib/warframe/platform'
 import { TrackerPage } from '@/components/TrackerPage'
 import { createFileRoute, useSearch } from '@tanstack/react-router'
-import type { Platform } from '@/lib/warframe/api'
 import { SortieCard } from '@/components/dashboard/cards/SortieCard'
 
 export const Route = createFileRoute('/sortie')({
@@ -8,8 +8,8 @@ export const Route = createFileRoute('/sortie')({
 })
 
 function SortiePage() {
-  const search = useSearch({ strict: false }) as { platform?: Platform }
-  const platform = (search.platform ?? 'pc') as Platform
+  const search: {platform?: string} = useSearch({ strict: false })
+  const platform = validatePlatform(search.platform ?? null)
 
   return (
     <TrackerPage title="Sortie">

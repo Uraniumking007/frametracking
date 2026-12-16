@@ -12,6 +12,7 @@ async function resolveAlertData(alerts: any[]): Promise<any[]> {
         // Resolve mission description
         const description =
           alert.MissionInfo?.description || alert.description || "";
+
         const resolvedDescription = description.startsWith("/Lotus/Language/")
           ? await resolveLocalizedText(description)
           : description;
@@ -52,6 +53,7 @@ async function resolveAlertData(alerts: any[]): Promise<any[]> {
         };
       } catch (error) {
         console.error("Error resolving alert data:", error);
+
         return alert;
       }
     })

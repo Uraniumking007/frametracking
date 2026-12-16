@@ -1,65 +1,126 @@
-import rewardTables from '@/data/open-world-bounty-rewards.json'
+import {
+  Table,
+  TableCaption,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+} from "@/components/ui/table";
+import { useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import rewardTables from "@/data/open-world-bounty-rewards.json";
 
-type Rotation = 'A' | 'B' | 'C'
+type Rotation = "A" | "B" | "C";
 
 export function OpenWorldBountyRewards({ rotation }: { rotation: Rotation }) {
   return (
-    <div className="space-y-2">
-      {rewardTables.map(({ hub, location, tiers }) => (
-        <details key={hub} className="rounded-lg border border-slate-600/50 bg-slate-800/50">
-          <summary className="cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium text-slate-100 hover:bg-slate-700/50">
-            {hub} <span className="font-normal text-slate-400">· {location}</span>
-          </summary>
-          <div className="space-y-2 px-3 pb-3">
-            {tiers.map(({ level, rotations }) => {
-              const stages = rotations[rotation]
-              return (
-                <details key={level} className="rounded-md border border-slate-700">
-                  <summary className="cursor-pointer px-3 py-2 text-sm text-slate-200">
-                    Level {level}
-                  </summary>
-                  {stages ? (
-                    <table className="w-full text-left text-xs text-slate-200">
-                      <caption className="sr-only">
-                        {hub}, level {level}, rotation {rotation} bounty rewards
-                      </caption>
-                      <thead className="text-slate-400">
-                        <tr>
-                          <th scope="col" className="px-3 py-1 font-medium">Reward</th>
-                          <th scope="col" className="px-3 py-1 text-right font-medium">Chance</th>
-                        </tr>
-                      </thead>
-                      {stages.map(({ name, rewards }) => (
-                        <tbody key={name}>
-                          <tr className="bg-slate-700/50">
-                            <th scope="rowgroup" colSpan={2} className="px-3 py-1.5">{name}</th>
-                          </tr>
-                          {rewards.map(([item, chance], index) => (
-                            <tr key={index} className="border-b border-slate-700/50 last:border-0">
-                              <td className="px-3 py-1.5">{item}</td>
-                              <td className="px-3 py-1.5 text-right tabular-nums">{chance}%</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      ))}
-                    </table>
-                  ) : (
-                    <p className="px-3 pb-2 text-xs text-slate-400">
-                      No table published for rotation {rotation}.
-                    </p>
-                  )}
-                </details>
-              )
-            })}
-          </div>
-        </details>
+    <Tabs defaultValue={rewardTables[0].hub}>
+      <TabsList aria-label="Open world" className="max-w-full">
+        {rewardTables.map(({ hub }) => (
+          <TabsTrigger key={hub} value={hub}>
+            {hub}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {rewardTables.map((world) => (
+        <TabsContent key={world.hub} value={world.hub}>
+          <WorldRewards world={world} rotation={rotation} />
+        </TabsContent>
       ))}
-      <a
-        href="https://www.warframe.com/droptables"
-        className="inline-block text-xs text-slate-300 underline underline-offset-2 hover:text-white"
-      >
-        Official drop tables
-      </a>
+      <Button variant="link" className="w-fit px-0" asChild>
+        <a href="https://www.warframe.com/droptables">
+          Official drop tables ↗
+        </a>
+      </Button>
+    </Tabs>
+  );
+}
+
+function WorldRewards({
+  world,
+  rotation,
+}: {
+  world: (typeof rewardTables)[number];
+  rotation: Rotation;
+}) {
+  const [tier, setTier] = useState(0);
+  const { hub, location, tiers } = world;
+  const { level, rotations } = tiers[tier];
+  const stages = rotations[rotation];
+
+  return (
+    <div className="grid items-start gap-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
+      <div>
+        <h4 className="mb-3 text-sm font-medium">{location}</h4>
+        <div className="flex flex-wrap gap-1 sm:flex-col">
+          {tiers.map((item, i) => (
+            <Button
+              key={item.level}
+              size="sm"
+              variant={i === tier ? "secondary" : "ghost"}
+              aria-pressed={i === tier}
+              className="justify-start"
+              onClick={() => setTier(i)}
+            >
+              Level {item.level}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <div className="min-w-0 rounded-lg border bg-card">
+        {stages ? (
+          <Table className="w-full text-left text-xs text-foreground">
+            <TableCaption className="sr-only">
+              {hub}, level {level}, rotation {rotation} bounty rewards
+            </TableCaption>
+            <TableHeader className="text-muted-foreground">
+              <TableRow>
+                <TableHead scope="col" className="px-3 py-1 font-medium">
+                  Reward
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  className="px-3 py-1 text-right font-medium"
+                >
+                  Chance
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            {stages.map(({ name, rewards }) => (
+              <TableBody key={name}>
+                <TableRow className="bg-secondary/50">
+                  <TableHead
+                    scope="rowgroup"
+                    colSpan={2}
+                    className="whitespace-normal px-3 py-1.5"
+                  >
+                    {name}
+                  </TableHead>
+                </TableRow>
+                {rewards.map(([item, chance]) => (
+                  <TableRow
+                    key={item}
+                    className="border-b border-border last:border-0"
+                  >
+                    <TableCell className="whitespace-normal px-3 py-1.5">
+                      {item}
+                    </TableCell>
+                    <TableCell className="whitespace-normal px-3 py-1.5 text-right tabular-nums">
+                      {chance}%
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            ))}
+          </Table>
+        ) : (
+          <p className="px-3 pb-2 text-xs text-muted-foreground">
+            No table published for rotation {rotation}.
+          </p>
+        )}
+      </div>
     </div>
-  )
+  );
 }

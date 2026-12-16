@@ -45,17 +45,21 @@ export const Route = createFileRoute('/api/warframe/fissures')({
           const now = Date.now()
           const rawMissions: RawFissure[] = worldstate.ActiveMissions ?? []
           const missions = rawMissions.filter((mission) => isActiveMission(mission, now))
+
           if (typeParam !== 'normal' && typeParam !== 'steelPath') {
             return Response.json(missions)
           }
 
           const steelPath = typeParam === 'steelPath'
-          const rows = await Promise.all(
-            missions.filter((mission) =>
+
+          const matching = missions.filter((mission) =>
               (mission.Hard === true || mission.hard === true) === steelPath,
-            ).map(async (mission) => {
+            )
+
+          const rows = await Promise.all(matching.map(async (mission) => {
               const node = mission.Node || ''
               const label = await resolveNodeLabel(node)
+
               return {
                 node,
                 resolvedNodeLabel: label || node || 'Unknown Node',
@@ -65,6 +69,7 @@ export const Route = createFileRoute('/api/warframe/fissures')({
               }
             }),
           )
+
           return Response.json(rows)
         } catch (error: any) {
           return new Response(
