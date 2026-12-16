@@ -6,10 +6,13 @@ type ExpandableCardProps = {
   title: string
   children: ReactNode
   expanded?: ReactNode
+  inline?: boolean
 }
 
-export function ExpandableCard({ title, children, expanded }: ExpandableCardProps) {
+export function ExpandableCard({ title, children, expanded, inline = false }: ExpandableCardProps) {
   const [open, setOpen] = useState(false)
+
+  if (inline) return expanded ?? children
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

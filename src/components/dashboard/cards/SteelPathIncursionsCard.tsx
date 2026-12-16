@@ -1,3 +1,4 @@
+import { TrackerLoadError } from '@/components/TrackerPage'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -42,8 +43,12 @@ export function SteelPathIncursionsCard({ full = false }: { full?: boolean }) {
   // Count active incursions for collapsed view
   const activeIncursionsCount = data.length || 0
 
+  if (full && spIncursions.isError && !spIncursions.data) {
+    return <TrackerLoadError subject="Steel Path incursions" retry={() => void spIncursions.refetch()} />
+  }
+
   return (
-    <ExpandableCard
+    <ExpandableCard inline={full}
       title={`Steel Path Incursions ${activeIncursionsCount > 0 ? `(${activeIncursionsCount})` : ''}`}
       expanded={
         <IncursionsExpanded isLoading={spIncursions.isLoading} data={data} />

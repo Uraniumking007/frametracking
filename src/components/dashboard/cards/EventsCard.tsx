@@ -1,3 +1,4 @@
+import { TrackerLoadError } from '@/components/TrackerPage'
 import { parseEventDate } from '@/lib/helpers/event-date'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -19,8 +20,12 @@ export function EventsCard({ full = false }: { full?: boolean }) {
     queryFn: () => fetchEvents(platform),
     staleTime: 2 * 60_000, // 2 minutes - events change less frequently than alerts
   })
+  if (full && events.isError && !events.data) {
+    return <TrackerLoadError subject="events" retry={() => void events.refetch()} />
+  }
+
   return (
-    <ExpandableCard
+    <ExpandableCard inline={full}
       title="Special Events"
       expanded={
         <EventsExpanded isLoading={events.isLoading} data={events.data} />

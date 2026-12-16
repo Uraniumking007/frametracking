@@ -1,3 +1,4 @@
+import { TrackerLoadError } from '@/components/TrackerPage'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -38,8 +39,12 @@ export function BountiesCard({ full = false }: { full?: boolean }) {
       )
     : 0
 
+  if (full && bounties.isError && !bounties.data) {
+    return <TrackerLoadError subject="bounties" retry={() => void bounties.refetch()} />
+  }
+
   return (
-    <ExpandableCard
+    <ExpandableCard inline={full}
       title={`Bounties ${activeBountiesCount > 0 ? `(${activeBountiesCount})` : ''}`}
       expanded={
         <BountiesExpanded

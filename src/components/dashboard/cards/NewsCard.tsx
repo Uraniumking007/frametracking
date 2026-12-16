@@ -1,3 +1,4 @@
+import { TrackerLoadError } from '@/components/TrackerPage'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -10,7 +11,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
-export function NewsCard({ platform }: { platform: Platform }) {
+export function NewsCard({ platform, full = false }: { platform: Platform; full?: boolean }) {
   const [showCommunity, setShowCommunity] = useState(false)
 
   const news = useQuery({
@@ -24,8 +25,12 @@ export function NewsCard({ platform }: { platform: Platform }) {
     news.data?.filter((n: any) =>
       showCommunity ? n.community : !n.community,
     ) || []
+  if (full && news.isError && !news.data) {
+    return <TrackerLoadError subject="news" retry={() => void news.refetch()} />
+  }
+
   return (
-    <ExpandableCard
+    <ExpandableCard inline={full}
       title={`${showCommunity ? 'Community' : 'News'} & Updates`}
       expanded={
         <NewsExpanded

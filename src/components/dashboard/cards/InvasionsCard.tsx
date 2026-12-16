@@ -1,3 +1,4 @@
+import { TrackerLoadError } from '@/components/TrackerPage'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -14,8 +15,12 @@ export function InvasionsCard({ full = false }: { full?: boolean }) {
     queryFn: () => fetchInvasions(platform),
     staleTime: 3 * 60_000, // 3 minutes - invasions change moderately
   })
+  if (full && invasions.isError && !invasions.data) {
+    return <TrackerLoadError subject="invasions" retry={() => void invasions.refetch()} />
+  }
+
   return (
-    <ExpandableCard
+    <ExpandableCard inline={full}
       title="Ongoing Invasions"
       expanded={
         <InvasionsExpanded

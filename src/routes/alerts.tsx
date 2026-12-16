@@ -1,3 +1,4 @@
+import { TrackerPage, TrackerLoadError } from '@/components/TrackerPage'
 import * as React from 'react'
 import { createFileRoute, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -28,41 +29,31 @@ function AlertsPage() {
   })
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <div className="relative px-4 sm:px-6 py-6">
-        <div className="mx-auto max-w-7xl">
-          <header className="mb-6">
-            <h1 className="text-2xl font-bold text-white tracking-tight">
-              Alerts
-            </h1>
-            <p className="text-slate-400 text-sm">
-              All active alerts, updated live.
-            </p>
-          </header>
-          <div className="space-y-4">
-            {alerts.isLoading ? (
-              <div className="space-y-3">
-                <div className="flex gap-2">
-                  <Skeleton className="h-6 w-24 bg-slate-700/50" />
-                  <Skeleton className="h-6 w-20 bg-slate-700/50" />
-                  <Skeleton className="h-6 w-28 bg-slate-700/50" />
-                </div>
-              </div>
-            ) : !alerts.data || alerts.data.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-center">
-                <AlertTriangle className="w-12 h-12 text-slate-400 mb-3" />
-                <div className="text-slate-400 text-sm">No active alerts</div>
-                <div className="text-slate-500 text-xs mt-1">
-                  Alerts will appear here when available
-                </div>
-              </div>
-            ) : (
-              <AlertsList data={alerts.data} />
-            )}
+    <TrackerPage title="Alerts">
+    <div className="space-y-4">
+      {alerts.isError && !alerts.data ? (
+        <TrackerLoadError subject="alerts" retry={() => void alerts.refetch()} />
+      ) : alerts.isLoading ? (
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <Skeleton className="h-6 w-24 bg-slate-700/50" />
+            <Skeleton className="h-6 w-20 bg-slate-700/50" />
+            <Skeleton className="h-6 w-28 bg-slate-700/50" />
           </div>
         </div>
-      </div>
+      ) : !alerts.data || alerts.data.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-8 text-center">
+          <AlertTriangle className="w-12 h-12 text-slate-400 mb-3" />
+          <div className="text-slate-400 text-sm">No active alerts</div>
+          <div className="text-slate-500 text-xs mt-1">
+            Alerts will appear here when available
+          </div>
+        </div>
+      ) : (
+        <AlertsList data={alerts.data} />
+      )}
     </div>
+    </TrackerPage>
   )
 }
 

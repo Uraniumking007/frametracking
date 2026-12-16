@@ -1,4 +1,6 @@
-import * as React from 'react'
+import { useEffect } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { validatePlatform } from '@/lib/warframe/platform'
 import {
   Select,
   SelectContent,
@@ -15,26 +17,23 @@ const platforms: { label: string; value: Platform }[] = [
   { label: 'Switch', value: 'swi' },
 ]
 
-function getInitialPlatform(): Platform {
-  const params = new URLSearchParams(window.location.search)
-  const fromUrl = params.get('platform') as Platform | null
-  const fromStorage =
-    (localStorage.getItem('platform') as Platform | null) ?? null
-  return fromUrl ?? fromStorage ?? 'pc'
-}
-
 export function PlatformSelect() {
-  const [value, setValue] = React.useState<Platform>('pc')
-  React.useEffect(() => {
-    setValue(getInitialPlatform())
-  }, [])
+  const navigate = useNavigate()
+  const search = useSearch({ strict: false }) as { platform?: unknown }
+  const platform = typeof search.platform === 'string' ? search.platform : null
+  const value = validatePlatform(platform)
 
-  const onChange = (v: Platform) => {
-    setValue(v)
-    localStorage.setItem('platform', v)
-    const url = new URL(window.location.href)
-    url.searchParams.set('platform', v)
-    history.replaceState(null, '', url.toString())
+  useEffect(() => {
+    if (platform) return
+    const saved = validatePlatform(localStorage.getItem('platform'))
+    if (saved !== 'pc') {
+      void navigate({ to: '.', search: (current) => ({ ...current, platform: saved }), replace: true })
+    }
+  }, [navigate, platform])
+
+  const onChange = (next: Platform) => {
+    localStorage.setItem('platform', next)
+    void navigate({ to: '.', search: (current) => ({ ...current, platform: next }), replace: true })
   }
 
   return (

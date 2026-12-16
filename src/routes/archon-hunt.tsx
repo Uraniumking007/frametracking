@@ -1,3 +1,4 @@
+import { TrackerPage, TrackerLoadError } from '@/components/TrackerPage'
 import { createFileRoute, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { fetchArchonHunt, Platform } from '@/lib/warframe/api'
@@ -19,31 +20,21 @@ function ArchonHuntPage() {
   })
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <div className="relative px-4 sm:px-6 py-6">
-        <div className="mx-auto max-w-7xl">
-          <header className="mb-6">
-            <h1 className="text-2xl font-bold text-white tracking-tight">
-              Archon Hunt
-            </h1>
-            <p className="text-slate-400 text-sm">
-              Weekly Archon Hunt details.
-            </p>
-          </header>
-          <div className="space-y-4">
-            {archon.isLoading ? (
-              <div className="space-y-3">
-                <Skeleton className="h-4 w-3/4 bg-slate-700" />
-                <Skeleton className="h-4 w-2/3 bg-slate-700" />
-                <Skeleton className="h-4 w-1/2 bg-slate-700" />
-              </div>
-            ) : (
-              <ArchonHuntSteps data={archon.data} />
-            )}
-          </div>
+    <TrackerPage title="Archon Hunt">
+    <div className="space-y-4">
+      {archon.isError && !archon.data ? (
+        <TrackerLoadError subject="the Archon Hunt" retry={() => void archon.refetch()} />
+      ) : archon.isLoading ? (
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-3/4 bg-slate-700" />
+          <Skeleton className="h-4 w-2/3 bg-slate-700" />
+          <Skeleton className="h-4 w-1/2 bg-slate-700" />
         </div>
-      </div>
+      ) : (
+        <ArchonHuntSteps data={archon.data} />
+      )}
     </div>
+    </TrackerPage>
   )
 }
 

@@ -62,6 +62,7 @@ export const Route = createFileRoute('/api/warframe/bounties')({
       GET: async () => {
         try {
           const data = await fetchOracleBountyCycle()
+          if (!data) return Response.json({ error: 'Bounty feed unavailable' }, { status: 502 })
           const resolvedData = await resolveBountyData(data)
           return Response.json(resolvedData)
         } catch (err: any) {

@@ -1,3 +1,4 @@
+import { TrackerLoadError } from '@/components/TrackerPage'
 import { AlertTriangle, Clock, Shield, Target } from "lucide-react";
 import { memo, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import { useSortie } from "@/lib/warframe/queries";
 
 // Type definitions for better type safety
 interface SortieCardProps {
+  full?: boolean;
   platform: Platform;
 }
 
@@ -54,8 +56,12 @@ export const SortieCard = memo(function SortieCard(props: SortieCardProps) {
     [sortie.isLoading, sortie.data]
   );
 
+  if (props.full && sortie.isError && !sortie.data) {
+    return <TrackerLoadError subject="the Sortie" retry={() => void sortie.refetch()} />
+  }
+
   return (
-    <ExpandableCard title={title} expanded={expandedContent}>
+    <ExpandableCard inline={props.full} title={title} expanded={expandedContent}>
       <Card className="group hover:shadow-xl transition-all duration-300 border-slate-700/50 bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm hover:from-slate-800/70 hover:to-slate-900/70 flex flex-col h-72 md:h-80 overflow-hidden">
         <CardHeader className="px-4 border-b border-slate-700/30">
           <CardTitle className="flex items-center gap-2 text-white">

@@ -1,3 +1,4 @@
+import { TrackerLoadError } from '@/components/TrackerPage'
 import * as React from 'react'
 import { formatDistanceToNow } from 'date-fns'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -51,14 +52,18 @@ async function getCachedNodeResolution(code: string) {
   return result
 }
 
-export function ArbitrationCard() {
+export function ArbitrationCard({ full = false }: { full?: boolean }) {
   const arbitrationStore = useArbitrationStore()
   const { data, isLoading } = arbitrationStore
 
   const scheduleText = data.scheduleText
 
+  if (full && data.error && !scheduleText) {
+    return <TrackerLoadError subject="the Arbitration schedule" retry={() => void arbitrationStore.refreshSchedule()} />
+  }
+
   return (
-    <ExpandableCard
+    <ExpandableCard inline={full}
       title="Arbitration"
       expanded={
         <ArbitrationExpanded

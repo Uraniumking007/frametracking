@@ -1,3 +1,4 @@
+import { TrackerPage, TrackerLoadError } from '@/components/TrackerPage'
 import * as React from 'react'
 import { createFileRoute, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -28,60 +29,52 @@ function FissuresPage() {
   const [steelTier, setSteelTier] = React.useState<string>('All')
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <div className="relative px-4 sm:px-6 py-6">
-        <div className="mx-auto max-w-7xl">
-          <header className="mb-6">
-            <h1 className="text-2xl font-bold text-white tracking-tight">
-              Void Fissures
-            </h1>
-            <p className="text-slate-400 text-sm">
-              Normal and Steel Path fissures, updated live.
-            </p>
-          </header>
-          <Tabs defaultValue="normal" className="w-full">
-            <TabsList>
-              <TabsTrigger value="normal">
-                Normal{' '}
-                <Badge className="ml-2 bg-blue-500/20 text-blue-200 border-blue-400/40 text-xs">
-                  {normal.data?.length || 0}
-                </Badge>
-              </TabsTrigger>
-              <TabsTrigger value="steel">
-                Steel Path{' '}
-                <Badge className="ml-2 bg-orange-500/20 text-orange-200 border-orange-400/40 text-xs">
-                  {steel.data?.length || 0}
-                </Badge>
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="normal" className="mt-4">
-              {normal.isLoading ? (
-                <FissuresSkeleton />
-              ) : (
-                <FissureSection
-                  data={normal.data || []}
-                  selectedTier={normalTier}
-                  onChangeTier={setNormalTier}
-                  color="blue"
-                />
-              )}
-            </TabsContent>
-            <TabsContent value="steel" className="mt-4">
-              {steel.isLoading ? (
-                <FissuresSkeleton />
-              ) : (
-                <FissureSection
-                  data={steel.data || []}
-                  selectedTier={steelTier}
-                  onChangeTier={setSteelTier}
-                  color="orange"
-                />
-              )}
-            </TabsContent>
-          </Tabs>
-        </div>
-      </div>
-    </div>
+    <TrackerPage title="Void Fissures">
+    <Tabs defaultValue="normal" className="w-full">
+      <TabsList>
+        <TabsTrigger value="normal">
+          Normal{' '}
+          <Badge className="ml-2 bg-blue-500/20 text-blue-200 border-blue-400/40 text-xs">
+            {normal.data?.length || 0}
+          </Badge>
+        </TabsTrigger>
+        <TabsTrigger value="steel">
+          Steel Path{' '}
+          <Badge className="ml-2 bg-orange-500/20 text-orange-200 border-orange-400/40 text-xs">
+            {steel.data?.length || 0}
+          </Badge>
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="normal" className="mt-4">
+        {normal.isError && !normal.data ? (
+          <TrackerLoadError subject="normal fissures" retry={() => void normal.refetch()} />
+        ) : normal.isLoading ? (
+          <FissuresSkeleton />
+        ) : (
+          <FissureSection
+            data={normal.data || []}
+            selectedTier={normalTier}
+            onChangeTier={setNormalTier}
+            color="blue"
+          />
+        )}
+      </TabsContent>
+      <TabsContent value="steel" className="mt-4">
+        {steel.isError && !steel.data ? (
+          <TrackerLoadError subject="Steel Path fissures" retry={() => void steel.refetch()} />
+        ) : steel.isLoading ? (
+          <FissuresSkeleton />
+        ) : (
+          <FissureSection
+            data={steel.data || []}
+            selectedTier={steelTier}
+            onChangeTier={setSteelTier}
+            color="orange"
+          />
+        )}
+      </TabsContent>
+    </Tabs>
+    </TrackerPage>
   )
 }
 
@@ -117,22 +110,25 @@ function FissureSection({
     'All',
     ...Array.from(new Set(sorted.map((f) => f.tier).filter(Boolean))),
   ]
+  const activeTier = tiers.includes(selectedTier) ? selectedTier : 'All'
   const filtered =
-    selectedTier === 'All'
+    activeTier === 'All'
       ? sorted
-      : sorted.filter((f) => f.tier === selectedTier)
+      : sorted.filter((f) => f.tier === activeTier)
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-slate-300">Filter by Relic Tier:</span>
         <div className="flex flex-wrap gap-2">
           {tiers.map((t) => (
             <button
               key={t}
+              type="button"
+              aria-pressed={activeTier === t}
               onClick={() => onChangeTier(t)}
               className={`px-3 py-1 text-xs rounded-full transition-colors ${
-                selectedTier === t
+                activeTier === t
                   ? color === 'blue'
                     ? 'bg-blue-500 text-white'
                     : 'bg-orange-500 text-white'
@@ -170,50 +166,19 @@ function FissureRow({
 }) {
   const remaining = useTimeRemaining(fissure.expiry)
   return (
-    <div
-      className={`${
-        color === 'blue'
-          ? 'bg-blue-500/10 hover:bg-blue-500/20 border-blue-400/20'
-          : 'bg-orange-500/10 hover:bg-orange-500/20 border-orange-400/20'
-      } p-3 rounded-lg transition-colors border`}
-    >
-      <div className="flex items-center justify-between mb-1">
-        <span className="text-sm text-slate-200 font-medium">
-          {fissure.resolvedNodeLabel || fissure.node || 'Unknown Node'}
-        </span>
-        <span
-          className={`text-xs ${
-            color === 'blue'
-              ? 'text-blue-300 bg-blue-500/20'
-              : 'text-orange-300 bg-orange-500/20'
-          } px-2 py-1 rounded`}
-        >
-          {fissure.tier || 'Unknown'}
-        </span>
-      </div>
-      <div className="flex items-center justify-between">
-        {fissure.missionType && (
-          <div
-            className={
-              'text-xs ' +
-              (color === 'blue' ? 'text-blue-200/80' : 'text-orange-200/80')
-            }
-          >
-            Mission: {fissure.missionType}
-          </div>
-        )}
-        {(remaining || fissure.timeLeft) && (
-          <div
-            className={
-              'text-xs ' +
-              (color === 'blue' ? 'text-blue-200/80' : 'text-orange-200/80')
-            }
-          >
-            {remaining || fissure.timeLeft}
-          </div>
-        )}
-      </div>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-slate-800 px-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,0.65fr)_5rem_6rem]">
+      <span className="text-sm font-medium text-slate-200">
+        {fissure.resolvedNodeLabel || fissure.node || 'Unknown Node'}
+      </span>
+      <span className="col-start-1 row-start-2 text-xs text-slate-400 sm:col-start-2 sm:row-start-1">
+        {fissure.missionType || 'Unknown mission'}
+      </span>
+      <span className={`col-start-2 row-start-1 justify-self-end rounded px-2 py-1 text-xs sm:col-start-3 ${color === 'blue' ? 'bg-blue-500/15 text-blue-200' : 'bg-orange-500/15 text-orange-200'}`}>
+        {fissure.tier || 'Unknown'}
+      </span>
+      <span className="col-start-2 row-start-2 text-right text-xs tabular-nums text-slate-300 sm:col-start-4 sm:row-start-1">
+        {remaining || fissure.timeLeft || '—'}
+      </span>
     </div>
   )
 }
-
