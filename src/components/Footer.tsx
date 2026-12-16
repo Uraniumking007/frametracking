@@ -1,22 +1,21 @@
+import { Link } from '@tanstack/react-router'
+
 export default function Footer() {
   return (
-    <footer className="relative border-t border-slate-800/40 bg-gradient-to-r from-slate-950/90 via-slate-900/70 to-slate-950/90 backdrop-blur-xl text-white shadow-[0_-10px_30px_-10px_rgba(0,0,0,0.7)]">
-      <div className="absolute inset-0 bg-gradient-to-r from-slate-900/50 via-blue-900/10 to-slate-900/50"></div>
-      <div className="relative px-4 sm:px-6 py-4">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
-            <p className="text-xs text-slate-400 text-center sm:text-left">
-              © {new Date().getFullYear()} FrameTracking. All rights reserved.
-            </p>
-            <p className="text-xs text-slate-400 text-center sm:text-right">
-              Data sourced from public APIs/Exports.{" "}
-              <span className="text-red-400/80 font-medium">
-                Not affiliated with Digital Extremes.
-              </span>
-            </p>
-          </div>
+    <footer className="border-t border-slate-800 bg-slate-950 text-slate-400">
+      <div className="mx-auto grid max-w-[92rem] gap-6 px-4 py-7 sm:grid-cols-[1fr_auto] sm:items-start sm:px-6 lg:px-10">
+        <div className="space-y-2">
+          <Link to="/" search={(previous) => previous} className="text-sm font-semibold tracking-tight text-slate-100 hover:text-teal-300">
+            FrameTracking
+          </Link>
+          <p className="text-xs">Independent Warframe tracker using public game data.</p>
         </div>
+        <nav aria-label="Project resources" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <a className="hover:text-teal-300" href="https://www.warframe.com/droptables">Drop tables</a>
+          <a className="hover:text-teal-300" href="https://github.com/Uraniumking007/frametracking">Source code</a>
+        </nav>
+        <p className="border-t border-slate-800 pt-4 text-xs sm:col-span-2">© {new Date().getFullYear()} FrameTracking</p>
       </div>
     </footer>
-  );
+  )
 }

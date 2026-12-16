@@ -63,7 +63,6 @@ const routes: RouteItem[] = [
 ];
 
 export default function Header() {
-  // Sidebar temporarily disabled
   const prefs = useDashboardPrefs();
   const navigate = useNavigate();
   const [searchText, setSearchText] = useState("");
@@ -148,7 +147,7 @@ export default function Header() {
       }
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      setSelectedIndex((prev) => Math.min(prev + 1, searchResults.length - 1));
+      setSelectedIndex((prev) => Math.min(prev + 1, Math.max(0, searchResults.length - 1)));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setSelectedIndex((prev) => Math.max(prev - 1, 0));
@@ -185,167 +184,154 @@ export default function Header() {
   ];
 
   return (
-    <>
-      <header className="relative z-50 border-b border-slate-800/40 bg-gradient-to-r from-slate-950/90 via-slate-900/70 to-slate-950/90 backdrop-blur-xl text-white shadow-[0_10px_30px_-10px_rgba(0,0,0,0.7)]">
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-900/50 via-blue-900/10 to-slate-900/50"></div>
-        <div className="relative px-4 sm:px-6 py-3">
-          <div className="mx-auto max-w-7xl">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <Link to="/" className="flex items-center gap-3 group">
-                  <div className="relative">
-                    <img
-                      src="/logo.png"
-                      alt="FrameTracking logo"
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover shadow-lg group-hover:shadow-xl transition-all duration-300 ring-1 ring-white/10"
-                    />
-                    <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full animate-pulse"></div>
-                  </div>
-                  <div>
-                    <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-white via-slate-200 to-slate-300 bg-clip-text text-transparent group-hover:from-blue-300 group-hover:via-blue-200 group-hover:to-purple-300 transition-all duration-300 tracking-tight">
-                      FrameTracking
-                    </h1>
-                    <p className="text-[11px] sm:text-xs text-slate-400">
-                      Real-time Warframe tracking
-                    </p>
-                  </div>
-                </Link>
-              </div>
+    <header className="relative z-40 border-b border-slate-800 bg-slate-950 text-slate-100">
+      <div className="mx-auto grid max-w-[92rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-6 sm:px-6 lg:px-10">
+        <Link
+          to="/"
+          search={(previous) => previous}
+          className="flex min-w-0 items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-teal-400"
+        >
+          <img src="/logo.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-md border border-slate-800 object-cover" />
+          <span className="truncate text-base font-semibold tracking-tight sm:text-lg">FrameTracking</span>
+        </Link>
 
-              <div className="flex items-center gap-2 sm:gap-3">
-                <div className="hidden lg:flex items-center gap-2 px-2.5 py-1 bg-slate-800/50 rounded-full border border-slate-700/50">
-                  <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
-                  <span className="text-xs text-slate-300">Live</span>
-                </div>
-
-                <div className="hidden md:block w-48 lg:w-64">
-                  <div className="relative">
-                    <div className="relative">
-                      <SearchIcon
-                        className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500"
-                        size={16}
-                      />
-                      <Input
-                        placeholder="Search routes... (⌘K)"
-                        aria-label="Search routes"
-                        ref={searchRef}
-                        value={searchText}
-                        onChange={(e) => {
-                          setSearchText(e.target.value);
-                          setIsOpen(true);
-                        }}
-                        onFocus={() => setIsOpen(true)}
-                        onBlur={() => {
-                          // Delay closing to allow clicking on dropdown items
-                          setTimeout(() => setIsOpen(false), 200);
-                        }}
-                        onKeyDown={handleKeyDown}
-                        className="h-9 pl-9 pr-8 bg-slate-900/60 border-slate-700/50 text-slate-200 placeholder:text-slate-500 focus-visible:ring-1 focus-visible:ring-blue-500/60"
-                      />
-                      <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[10px] text-slate-500">
-                        ⌘K
-                      </div>
-                    </div>
-
-                    {/* Fuzzy search dropdown */}
-                    {isOpen &&
-                      searchText.trim() &&
-                      searchResults.length > 0 && (
-                        <div
-                          ref={dropdownRef}
-                          className="absolute top-full mt-1 w-full max-h-64 overflow-y-auto bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-lg shadow-2xl z-50"
-                        >
-                          {searchResults.map((route, index) => (
-                            <button
-                              key={route.key}
-                              type="button"
-                              onClick={() => handleSearchSubmit(route)}
-                              onMouseEnter={() => setSelectedIndex(index)}
-                              className={`w-full text-left px-4 py-2.5 hover:bg-slate-800/80 transition-colors ${
-                                index === selectedIndex
-                                  ? "bg-slate-800/80 border-l-2 border-blue-500"
-                                  : ""
-                              }`}
-                            >
-                              <div className="flex items-center justify-between">
-                                <span className="text-sm text-slate-200 font-medium">
-                                  {route.label}
-                                </span>
-                                <span className="text-xs text-slate-500">
-                                  {route.to === "/"
-                                    ? "Home"
-                                    : route.to.slice(1)}
-                                </span>
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                    {/* No results message */}
-                    {isOpen &&
-                      searchText.trim() &&
-                      searchResults.length === 0 && (
-                        <div className="absolute top-full mt-1 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-lg shadow-2xl z-50 p-4">
-                          <p className="text-sm text-slate-400 text-center">
-                            No routes found for "{searchText}"
-                          </p>
-                        </div>
-                      )}
-                  </div>
-                </div>
-
-                <PlatformSelect />
-
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <button
-                      className="p-2 hover:bg-slate-700/50 rounded-xl transition-all duration-200 hover:scale-105 group ring-1 ring-transparent hover:ring-white/10"
-                      aria-label="Dashboard settings"
-                      title="Dashboard settings"
-                    >
-                      <SettingsIcon
-                        size={20}
-                        className="text-slate-400 group-hover:text-white transition-colors"
-                      />
-                    </button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-md bg-slate-900/90 backdrop-blur-xl border-slate-800 text-white shadow-2xl">
-                    <DialogHeader>
-                      <DialogTitle className="text-white tracking-tight">
-                        Dashboard Settings
-                      </DialogTitle>
-                    </DialogHeader>
-                    <div className="grid grid-cols-1 gap-3 py-2">
-                      {prefDefs.map((p) => (
-                        <div
-                          key={p.key}
-                          className="flex items-center justify-between p-3 rounded-lg bg-slate-800/60 hover:bg-slate-700/70 transition-colors border border-slate-700/50"
-                        >
-                          <Label
-                            htmlFor={p.key as string}
-                            className="text-slate-200 cursor-pointer"
-                          >
-                            {p.label}
-                          </Label>
-                          <Switch
-                            id={p.key as string}
-                            checked={Boolean(prefs[p.key])}
-                            onCheckedChange={() => togglePref(p.key)}
-                            className="data-[state=checked]:bg-blue-500"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              </div>
-            </div>
+        <div className="relative col-span-2 row-start-2 w-full sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:justify-self-end sm:max-w-xs">
+          <div className="relative">
+            <SearchIcon
+              className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500"
+              size={16}
+            />
+            <Input
+              placeholder="Find a page…"
+              aria-label="Search routes"
+              ref={searchRef}
+              value={searchText}
+              onChange={(e) => {
+                setSearchText(e.target.value);
+                setIsOpen(true);
+              }}
+              onFocus={() => setIsOpen(true)}
+              onBlur={() => {
+                // Delay closing to allow clicking on dropdown items
+                setTimeout(() => setIsOpen(false), 200);
+              }}
+              onKeyDown={handleKeyDown}
+              className="h-10 border-slate-800 bg-slate-900 pl-9 pr-4 text-slate-100 placeholder:text-slate-400 focus-visible:ring-teal-400/60"
+            />
           </div>
-        </div>
-      </header>
 
-      {/* Sidebar temporarily removed */}
-    </>
+          {/* Fuzzy search dropdown */}
+          {isOpen &&
+            searchText.trim() &&
+            searchResults.length > 0 && (
+              <div
+                ref={dropdownRef}
+                className="absolute top-full mt-1 w-full max-h-64 overflow-y-auto bg-slate-900 border border-slate-700/50 rounded-lg shadow-2xl z-50"
+              >
+                {searchResults.map((route, index) => (
+                  <button
+                    key={route.key}
+                    type="button"
+                    onClick={() => handleSearchSubmit(route)}
+                    onMouseEnter={() => setSelectedIndex(index)}
+                    className={`w-full text-left px-4 py-2.5 hover:bg-slate-800/80 transition-colors ${
+                      index === selectedIndex
+                        ? "bg-slate-800/80 border-l-2 border-teal-400"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-slate-200 font-medium">
+                        {route.label}
+                      </span>
+                      <span className="text-xs text-slate-500">
+                        {route.to === "/"
+                          ? "Home"
+                          : route.to.slice(1)}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+          {/* No results message */}
+          {isOpen &&
+            searchText.trim() &&
+            searchResults.length === 0 && (
+              <div className="absolute top-full mt-1 w-full bg-slate-900 border border-slate-700/50 rounded-lg shadow-2xl z-50 p-4">
+                <p className="text-sm text-slate-400 text-center">
+                  No routes found for "{searchText}"
+                </p>
+              </div>
+            )}
+        </div>
+
+        <div className="col-start-2 row-start-1 flex items-center gap-2 sm:col-start-3">
+          <PlatformSelect />
+
+          <Dialog>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className="grid size-10 shrink-0 place-items-center rounded-md border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-teal-400"
+                aria-label="Dashboard settings"
+                title="Dashboard settings"
+              >
+                <SettingsIcon
+                  size={20}
+                  aria-hidden="true"
+                />
+              </button>
+            </DialogTrigger>
+            <DialogContent aria-describedby={undefined} className="dark max-h-[85dvh] overflow-auto border-slate-800 bg-slate-950 text-white sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle className="text-white tracking-tight">
+                  Dashboard Settings
+                </DialogTitle>
+              </DialogHeader>
+              <div className="grid grid-cols-1 gap-3 py-2">
+                {prefDefs.map((p) => (
+                  <div
+                    key={p.key}
+                    className="flex items-center justify-between p-3 rounded-lg bg-slate-800/60 hover:bg-slate-700/70 transition-colors border border-slate-700/50"
+                  >
+                    <Label
+                      htmlFor={p.key as string}
+                      className="text-slate-200 cursor-pointer"
+                    >
+                      {p.label}
+                    </Label>
+                    <Switch
+                      id={p.key as string}
+                      checked={Boolean(prefs[p.key])}
+                      onCheckedChange={() => togglePref(p.key)}
+                      className="data-[state=checked]:bg-blue-500"
+                    />
+                  </div>
+                ))}
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      <nav aria-label="Primary" className="border-t border-slate-900">
+        <div className="mx-auto flex max-w-[92rem] flex-wrap gap-x-4 px-4 sm:gap-x-6 sm:px-6 lg:px-10">
+          {routes.filter((route) => ['dashboard', 'fissures', 'bounties', 'cycles'].includes(route.key)).map((route) => (
+            <Link
+              key={route.key}
+              to={route.to}
+              search={(previous) => previous}
+              activeOptions={{ exact: true }}
+              className="border-b-2 border-transparent py-2.5 text-sm text-slate-400 hover:text-slate-100 focus-visible:outline-2 focus-visible:outline-teal-400"
+              activeProps={{ className: 'border-teal-400 text-slate-100' }}
+            >
+              {route.key === 'fissures' ? 'Fissures' : route.key === 'cycles' ? 'World Cycles' : route.label}
+            </Link>
+          ))}
+        </div>
+      </nav>
+    </header>
   );
 }

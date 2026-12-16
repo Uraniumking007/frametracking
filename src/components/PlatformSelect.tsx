@@ -39,10 +39,10 @@ export function PlatformSelect() {
 
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-[140px]">
+      <SelectTrigger aria-label="Platform" className="h-10 w-auto min-w-[4.5rem] border-slate-800 bg-slate-900 text-slate-100">
         <SelectValue placeholder="Platform" />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="dark border-slate-800 bg-slate-900 text-slate-100">
         {platforms.map((p) => (
           <SelectItem key={p.value} value={p.value}>
             {p.label}
