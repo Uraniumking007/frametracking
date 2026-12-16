@@ -6,7 +6,7 @@ import { fetchDictionary } from './dict'
 export type SolNodeEntry = { value: string; enemy?: string; type?: string }
 
 export async function fetchSolNodes(): Promise<Record<string, SolNodeEntry>> {
-  const { default: nodes } = await import('../../../public/data/nodes.json')
+  const { default: nodes } = await import('@/data/nodes.json')
   return nodes
 }
 
