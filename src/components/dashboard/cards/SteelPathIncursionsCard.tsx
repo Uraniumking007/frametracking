@@ -1,30 +1,26 @@
-import { TrackerLoadError } from '@/components/TrackerPage'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Skeleton } from '@/components/ui/skeleton'
-import { ExpandableCard } from '@/components/ui/expandable-card'
-import { SteelPathIncursion } from '@/server/warframe/spIncursions'
 import { useQuery } from '@tanstack/react-query'
+import { FactionSigil } from '@/components/artwork/WarframeSigils'
+import { TrackerLoadError } from '@/components/TrackerPage'
+import { Badge } from '@/components/ui/badge'
+import { ExpandableCard } from '@/components/ui/expandable-card'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { SteelPathIncursion } from '@/server/warframe/spIncursions'
 
-// Faction color mapping for visual indicators
-const factionColors = {
-  grineer: 'bg-red-500/20 text-destructive-foreground border-red-400/30',
-  corpus: 'bg-primary/20 text-primary border-primary/30',
-  infested: 'bg-green-500/20 text-green-300 border-green-400/30',
-  orokin: 'bg-purple-500/20 text-purple-300 border-purple-400/30',
-  narmer: 'bg-steel/20 text-steel border-steel/30',
-  crossfire: 'bg-yellow-500/20 text-yellow-300 border-yellow-400/30',
-} as const
+const factionColors = new Map<string, string>([
+  ['grineer', 'border-red-400/35 bg-red-500/15 text-destructive-foreground'],
+  ['corpus', 'border-void/35 bg-void/15 text-void'],
+  ['infested', 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'],
+  ['orokin', 'border-primary/40 bg-primary/15 text-primary'],
+  ['narmer', 'border-steel/40 bg-steel/15 text-steel'],
+  ['crossfire', 'border-amber-400/35 bg-amber-500/15 text-amber-300'],
+])
 
-// Default color for unknown factions
-const defaultFactionColor = 'bg-slate-500/20 text-secondary-foreground border-border'
+const defaultFactionColor =
+  'border-border bg-secondary/40 text-secondary-foreground'
 
 function getFactionColor(factionLabel: string): string {
-  const normalizedFaction = factionLabel.toLowerCase()
-
   return (
-    new Map(Object.entries(factionColors)).get(normalizedFaction) ||
-    defaultFactionColor
+    factionColors.get(factionLabel.toLowerCase()) ?? defaultFactionColor
   )
 }
 
@@ -40,57 +36,66 @@ export function SteelPathIncursionsCard({ full = false }: { full?: boolean }) {
   const spIncursions = useQuery({
     queryKey: ['browse', 'sp-incursions-today'],
     queryFn: fetchSpIncursions,
-    staleTime: 15 * 60_000, // 15 minutes - SP incursions change daily
+    staleTime: 15 * 60_000,
   })
 
   const data = spIncursions.data ?? []
-  // Count active incursions for collapsed view
   const activeIncursionsCount = data.length || 0
 
   if (full && spIncursions.isError && !spIncursions.data) {
-    return <TrackerLoadError subject="Steel Path incursions" retry={() => void spIncursions.refetch()} />
+    return (
+      <TrackerLoadError
+        subject="Steel Path incursions"
+        retry={() => void spIncursions.refetch()}
+      />
+    )
   }
 
   return (
-    <ExpandableCard inline={full}
+    <ExpandableCard
+      cardId="incursions"
+      inline={full}
+      href="/bounties"
       title={`Steel Path Incursions ${activeIncursionsCount > 0 ? `(${activeIncursionsCount})` : ''}`}
       expanded={
         <IncursionsExpanded isLoading={spIncursions.isLoading} data={data} />
       }
     >
-      <Card className="group hover:shadow-xl transition-all duration-300 border-border bg-gradient-to-br from-muted/50 to-card/50 backdrop-blur-sm hover:from-muted/70 hover:to-card/70 flex flex-col h-72 md:h-80 overflow-hidden">
-        <CardHeader className="px-4 border-b border-border">
-          <CardTitle className="flex items-center gap-2 text-foreground">
-            <div className="w-2 h-2 bg-amber-400 rounded-full"></div>
-            Steel Path Incursions
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1 overflow-auto">
-          {spIncursions.isLoading ? (
-            <div className="space-y-3">
-              <div className="flex gap-2">
-                <Skeleton className="h-6 w-20 bg-secondary" />
-                <Skeleton className="h-6 w-24 bg-secondary" />
-                <Skeleton className="h-6 w-20 bg-secondary" />
-              </div>
-            </div>
-          ) : spIncursions.data && spIncursions.data.length > 0 ? (
-            <IncursionsList
-              data={spIncursions.data}
-              limit={full ? undefined : 3}
+      <div className="flex flex-col">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-full bg-steel"
             />
+            <h4 className="font-hud text-sm font-semibold uppercase tracking-wider text-foreground">
+              Steel Path Incursions
+            </h4>
+          </div>
+          <Badge
+            variant="outline"
+            className="border-steel/40 bg-steel/15 px-2 py-0 text-xs text-steel"
+          >
+            +5 Essence
+          </Badge>
+        </div>
+
+        <div className="p-4">
+          {spIncursions.isLoading ? (
+            <div className="space-y-2.5">
+              <Skeleton className="h-10 w-full bg-secondary" />
+              <Skeleton className="h-10 w-full bg-secondary" />
+              <Skeleton className="h-10 w-full bg-secondary" />
+            </div>
+          ) : data.length > 0 ? (
+            <IncursionsList data={data} limit={full ? undefined : 5} />
           ) : (
-            <div className="text-muted-foreground text-sm text-center py-4">
-              <div className="text-muted-foreground text-sm mb-2">
-                No active incursions
-              </div>
-              <div className="text-muted-foreground text-xs">
-                Check back later for new Steel Path activities
-              </div>
+            <div className="py-4 text-center text-sm text-muted-foreground">
+              No active Steel Path incursions
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </ExpandableCard>
   )
 }
@@ -105,11 +110,8 @@ function IncursionsExpanded({
   if (isLoading) {
     return (
       <div className="space-y-3">
-        <div className="flex gap-2">
-          <Skeleton className="h-6 w-24 bg-secondary" />
-          <Skeleton className="h-6 w-24 bg-secondary" />
-          <Skeleton className="h-6 w-28 bg-secondary" />
-        </div>
+        <Skeleton className="h-12 w-full bg-secondary" />
+        <Skeleton className="h-12 w-full bg-secondary" />
       </div>
     )
   }
@@ -129,32 +131,38 @@ function IncursionsList({
   const displayData = limit ? data.slice(0, limit) : data
 
   return (
-    <div className="space-y-3">
+    <div className="divide-y divide-border/70">
       {displayData.map((incursion) => {
         const factionColor = getFactionColor(incursion.factionLabel)
 
         return (
           <div
             key={incursion.code}
-            className="p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors border border-border"
+            className="flex items-center justify-between gap-3 py-2.5"
           >
-            <div className="flex items-center justify-center gap-3">
-              <div className="flex-1">
-                <div className="text-sm font-medium text-foreground">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <FactionSigil
+                faction={incursion.factionLabel}
+                className="size-4 shrink-0 text-primary"
+              />
+              <div className="min-w-0">
+                <div className="truncate text-sm font-medium text-foreground">
                   {incursion.label}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {incursion.missionType || 'Steel Path Incursion'}
                 </div>
               </div>
-              <Badge variant="secondary" className={`${factionColor} text-xs`}>
-                {incursion.factionLabel || 'Unknown'}
-              </Badge>
             </div>
+            <Badge
+              variant="outline"
+              className={`shrink-0 text-xs ${factionColor}`}
+            >
+              {incursion.factionLabel || 'Unknown'}
+            </Badge>
           </div>
         )
       })}
     </div>
   )
 }
-

@@ -1,5 +1,5 @@
-import { TrackerPage } from '@/components/TrackerPage'
 import { createFileRoute } from '@tanstack/react-router'
+import { TrackerPage } from '@/components/TrackerPage'
 import { BountiesCard } from '@/components/dashboard/cards/BountiesCard'
 import { SteelPathIncursionsCard } from '@/components/dashboard/cards/SteelPathIncursionsCard'
 
@@ -10,14 +10,24 @@ export const Route = createFileRoute('/bounties')({
 function BountiesPage() {
   return (
     <TrackerPage title="Bounties">
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="space-y-8">
         <BountiesCard full />
-        <section aria-labelledby="incursions-heading" className="min-w-0 border-t border-border pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-          <h2 id="incursions-heading" className="mb-4 text-lg font-semibold">Steel Path Incursions</h2>
+        <section
+          aria-labelledby="incursions-heading"
+          className="border-t border-border pt-6"
+        >
+          <div className="orokin-divider">
+            <h2
+              id="incursions-heading"
+              className="font-hud shrink-0 text-xs font-semibold uppercase tracking-[0.18em] text-steel"
+            >
+              Daily Steel Path Incursions
+            </h2>
+            <span aria-hidden="true" className="orokin-divider-line" />
+          </div>
           <SteelPathIncursionsCard full />
         </section>
       </div>
     </TrackerPage>
   )
 }
-

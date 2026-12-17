@@ -1,13 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <title>FrameTracking</title>
+  <title>FrameTracking Orokin Lotus Astrolabe</title>
   <defs>
-    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1">
-      <stop stop-color="#aaffed"/>
-      <stop offset="1" stop-color="#22c7ab"/>
+    <linearGradient id="ft-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#131d2d"/>
+      <stop offset="1" stop-color="#070a10"/>
+    </linearGradient>
+    <linearGradient id="ft-gold" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f7df9d"/>
+      <stop offset="0.5" stop-color="#e5be67"/>
+      <stop offset="1" stop-color="#9e7426"/>
+    </linearGradient>
+    <linearGradient id="ft-void" x1="32" y1="16" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a7f3d0"/>
+      <stop offset="0.5" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#0f766e"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="15" fill="#0c1d25"/>
-  <path fill="url(#wing)" d="M5 13 26 23 29 32 15 25 25 41 26 49 11 32Z M59 13 38 23 35 32 49 25 39 41 38 49 53 32Z"/>
-  <path fill="#ffcd73" d="M32 4 35 12 42 15 35 18 32 26 29 18 22 15 29 12Z"/>
-  <path fill="#e6fff9" d="m32 30 4 12-4 17-4-17Z"/>
+  <polygon points="32,3 54,12 61,32 54,52 32,61 10,52 3,32 10,12" fill="url(#ft-bg)" stroke="url(#ft-gold)" stroke-width="1.6"/>
+  <circle cx="32" cy="32" r="22.5" stroke="url(#ft-gold)" stroke-opacity="0.38" stroke-width="1" stroke-dasharray="6 4"/>
+  <circle cx="32" cy="32" r="16" stroke="#5eead4" stroke-opacity="0.28" stroke-width="0.9"/>
+  <path d="M8 18 L24 26 L27 33 L15 29 L23 41 L25 49 L11 33 Z" fill="url(#ft-void)"/>
+  <path d="M56 18 L40 26 L37 33 L49 29 L41 41 L39 49 L53 33 Z" fill="url(#ft-void)"/>
+  <path d="M32 10 L35.5 22 L44 26 L35.5 30 L32 54 L28.5 30 L20 26 L28.5 22 Z" fill="url(#ft-gold)"/>
+  <polygon points="32,20 36,26 32,32 28,26" fill="#eef9ff"/>
 </svg>

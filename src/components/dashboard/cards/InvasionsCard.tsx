@@ -1,23 +1,24 @@
+import { useSearch } from '@tanstack/react-router'
+import { Star } from 'lucide-react'
+import { FactionSigil } from '@/components/artwork/WarframeSigils'
+import { TrackerLoadError } from '@/components/TrackerPage'
+import { Badge } from '@/components/ui/badge'
+import { ExpandableCard } from '@/components/ui/expandable-card'
+import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
+import { matchesKeywordWatch, useWatchlist } from '@/lib/store/watchlistStore'
 import { validatePlatform } from '@/lib/warframe/platform'
-import { Progress } from "@/components/ui/progress";
-import { TrackerLoadError } from "@/components/TrackerPage";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ExpandableCard } from "@/components/ui/expandable-card";
-import { useQuery } from "@tanstack/react-query";
-import { fetchInvasions } from "@/lib/warframe/api";
-import { useSearch } from "@tanstack/react-router";
+import { useInvasions } from '@/lib/warframe/queries'
+import type { Invasion } from '@/lib/warframe/types'
 
 export function InvasionsCard({ full = false }: { full?: boolean }) {
-  const search: {platform?: string} = useSearch({ strict: false })
+  const search: { platform?: string } = useSearch({ strict: false })
   const platform = validatePlatform(search.platform ?? null)
+  const invasions = useInvasions(platform)
 
-  const invasions = useQuery({
-    queryKey: ["wf", platform, "invasions"],
-    queryFn: () => fetchInvasions(platform),
-    staleTime: 3 * 60_000, // 3 minutes - invasions change moderately
-  });
+  const activeCount = (invasions.data ?? []).filter(
+    (inv) => !inv.Completed,
+  ).length
 
   if (full && invasions.isError && !invasions.data) {
     return (
@@ -25,13 +26,15 @@ export function InvasionsCard({ full = false }: { full?: boolean }) {
         subject="invasions"
         retry={() => void invasions.refetch()}
       />
-    );
+    )
   }
 
   return (
     <ExpandableCard
+      cardId="invasions"
       inline={full}
-      title="Ongoing Invasions"
+      href="/invasions"
+      title={`Faction Invasions ${activeCount > 0 ? `(${activeCount})` : ''}`}
       expanded={
         <InvasionsExpanded
           isLoading={invasions.isLoading}
@@ -39,123 +42,191 @@ export function InvasionsCard({ full = false }: { full?: boolean }) {
         />
       }
     >
-      <Card className="group hover:shadow-xl transition-all duration-300 border-border bg-gradient-to-br from-muted/50 to-card/50 backdrop-blur-sm hover:from-muted/70 hover:to-card/70 flex flex-col h-72 md:h-80 overflow-hidden">
-        <CardHeader className="px-4 border-b border-border">
-          <CardTitle className="flex items-center gap-2 text-foreground">
-            <div className="w-2 h-2 bg-pink-400 rounded-full"></div>
-            Ongoing Invasions
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1 overflow-auto">
+      <div className="flex flex-col">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-full bg-steel void-pulse"
+            />
+            <h4 className="font-hud text-sm font-semibold uppercase tracking-wider text-foreground">
+              Ongoing Invasions
+            </h4>
+          </div>
+          {activeCount > 0 && (
+            <Badge
+              variant="outline"
+              className="border-steel/40 bg-steel/15 px-2 py-0 text-xs tabular-nums text-steel"
+            >
+              {activeCount} active
+            </Badge>
+          )}
+        </div>
+
+        <div className="p-4">
           {invasions.isLoading ? (
             <div className="space-y-3">
-              <Skeleton className="h-8 w-full bg-secondary" />
-              <Skeleton className="h-8 w-3/4 bg-secondary" />
-              <Skeleton className="h-8 w-2/3 bg-secondary" />
+              <Skeleton className="h-14 w-full bg-secondary" />
+              <Skeleton className="h-14 w-full bg-secondary" />
             </div>
-          ) : full ? (
-            <InvasionsExpanded isLoading={false} data={invasions.data} />
           ) : (
-            <InvasionsList items={invasions.data} limit={2} />
+            <InvasionsList items={invasions.data} limit={3} />
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </ExpandableCard>
-  );
+  )
 }
 
 function InvasionsExpanded({
   isLoading,
   data,
 }: {
-  isLoading: boolean;
-  data?: any[];
+  isLoading: boolean
+  data?: Invasion[]
 }) {
   if (isLoading) {
     return (
       <div className="space-y-3">
-        <Skeleton className="h-8 w-full bg-secondary" />
-        <Skeleton className="h-8 w-3/4 bg-secondary" />
-        <Skeleton className="h-8 w-2/3 bg-secondary" />
+        <Skeleton className="h-14 w-full bg-secondary" />
+        <Skeleton className="h-14 w-full bg-secondary" />
       </div>
-    );
+    )
   }
 
-  return <InvasionsList items={data} />;
+  return <InvasionsList items={data} />
 }
 
-function InvasionsList({ items, limit }: { items?: any[]; limit?: number }) {
-  const rows = items || [];
+function InvasionsList({
+  items,
+  limit,
+}: {
+  items?: Invasion[]
+  limit?: number
+}) {
+  const watch = useWatchlist()
+  const rows = items ?? []
 
-  if (!rows.length)
-    return <p className="text-muted-foreground">No active invasions.</p>;
-  const slice = limit !== undefined ? rows.slice(0, limit) : rows;
+  if (!rows.length) {
+    return (
+      <p className="py-4 text-center text-sm text-muted-foreground">
+        No active invasions.
+      </p>
+    )
+  }
+
+  const slice = limit !== undefined ? rows.slice(0, limit) : rows
 
   return (
-    <div className="space-y-3">
-      {slice.map((inv: any, index: number) => {
-        // Calculate completion percentage based on Count and Goal
-        let percent: number | undefined = undefined;
+    <div className="divide-y divide-border/70">
+      {slice.map((inv, index) => {
+        let percent: number | undefined
+        const count = Number(inv.Count ?? 0)
+        const goal = Number(inv.Goal ?? 0)
 
-        try {
-          const count = Number(inv.Count || 0);
-          const goal = Number(inv.Goal || 0);
+        if (Number.isFinite(count) && Number.isFinite(goal) && goal > 0) {
+          percent = Math.max(
+            0,
+            Math.min(100, Math.round((Math.abs(count) / goal) * 100)),
+          )
+        }
 
-          if (Number.isFinite(count) && Number.isFinite(goal) && goal > 0) {
-            // For negative counts (infested winning), calculate based on absolute values
-            const absCount = Math.abs(count);
-            percent = Math.max(
-              0,
-              Math.min(100, Math.round((absCount / goal) * 100)),
-            );
-          }
-        } catch {}
+        const watchText = [
+          inv.resolvedNodeLabel,
+          inv.resolvedRewardText,
+          inv.attackerRewardText,
+          inv.defenderRewardText,
+        ]
+          .filter(Boolean)
+          .join(' ')
+
+        const matchedKeyword = matchesKeywordWatch(watchText, watch.keywords)
 
         return (
           <div
-            key={inv._id?.$oid || inv.id || `invasion-${index}`}
-            className="border-b py-4"
+            key={inv._id?.$oid ?? inv.id ?? `invasion-${index}`}
+            className="space-y-2.5 py-3.5 first:pt-0 last:pb-0"
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-foreground truncate">
-                {inv.resolvedNodeLabel || String(inv.Node || inv.node || "")}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-sm font-semibold text-foreground">
+                  {inv.resolvedNodeLabel || String(inv.Node || inv.node || '')}
+                </span>
+                {matchedKeyword && (
+                  <Badge
+                    variant="outline"
+                    className="shrink-0 border-primary/50 bg-primary/15 px-1.5 py-0 font-hud text-[10px] uppercase tracking-wider text-primary"
+                  >
+                    <Star
+                      aria-hidden="true"
+                      className="size-2.5 fill-primary text-primary"
+                    />
+                    {matchedKeyword}
+                  </Badge>
+                )}
+              </div>
               <Badge
-                variant={inv.Completed ? "secondary" : "default"}
-                className={`text-xs ${inv.Completed ? "bg-slate-500/20 text-secondary-foreground border-border" : "bg-pink-500/20 text-pink-300 border-pink-400/30"}`}
+                variant="outline"
+                className={`text-xs ${
+                  inv.Completed
+                    ? 'border-border bg-secondary/40 text-muted-foreground'
+                    : 'border-steel/40 bg-steel/15 text-steel'
+                }`}
               >
-                {inv.Completed ? "Completed" : "Active"}
+                {inv.Completed ? 'Completed' : 'Active'}
               </Badge>
             </div>
-            <div className="mb-3 grid grid-cols-2 gap-4 text-sm">
-              <div className="break-words">
-                <p className="text-muted-foreground">Attacker</p>
-                {inv.resolvedAttackerFaction || "—"}
-                <p className="text-primary">{inv.attackerRewardText}</p>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="flex items-start gap-2 rounded border border-border/70 bg-background/45 p-2">
+                <FactionSigil
+                  faction={inv.resolvedAttackerFaction}
+                  className="mt-0.5 size-4 shrink-0 text-void"
+                />
+                <div className="min-w-0">
+                  <p className="text-muted-foreground">
+                    {inv.resolvedAttackerFaction || 'Attacker'}
+                  </p>
+                  <p className="font-medium text-void">
+                    {inv.attackerRewardText || 'No reward'}
+                  </p>
+                </div>
               </div>
-              <div className="break-words text-right">
-                <p className="text-muted-foreground">Defender</p>
-                {inv.resolvedDefenderFaction || "—"}
-                <p className="text-steel">{inv.defenderRewardText}</p>
+
+              <div className="flex items-start justify-end gap-2 rounded border border-border/70 bg-background/45 p-2 text-right">
+                <div className="min-w-0">
+                  <p className="text-muted-foreground">
+                    {inv.resolvedDefenderFaction || 'Defender'}
+                  </p>
+                  <p className="font-medium text-primary">
+                    {inv.defenderRewardText || 'No reward'}
+                  </p>
+                </div>
+                <FactionSigil
+                  faction={inv.resolvedDefenderFaction}
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                />
               </div>
             </div>
-            {percent !== undefined ? (
+
+            {percent !== undefined && (
               <div>
-                <Progress value={percent} aria-label="Invasion progress" />
-                <div className="mt-1 text-sm tabular-nums text-muted-foreground">
-                  {percent}% ({inv.Count || 0}/{inv.Goal || 0})
+                <Progress
+                  value={percent}
+                  aria-label="Invasion progress"
+                  className="h-1.5"
+                />
+                <div className="mt-1 flex justify-between text-xs tabular-nums text-muted-foreground">
+                  <span>Contested control</span>
+                  <span>
+                    {percent}% ({inv.Count || 0}/{inv.Goal || 0})
+                  </span>
                 </div>
               </div>
-            ) : (
-              inv.Count && (
-                <div className="text-sm tabular-nums text-muted-foreground">
-                  Progress: {inv.Count}/{inv.Goal || "N/A"}
-                </div>
-              )
             )}
           </div>
-        );
+        )
       })}
     </div>
-  );
+  )
 }

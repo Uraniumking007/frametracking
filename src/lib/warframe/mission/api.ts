@@ -1,5 +1,11 @@
 import {getJson, type Platform} from '../http'
-import type {Fissure, SortieResponse, ArchonHuntResponse, Invasion} from '../types'
+import type {
+  Fissure,
+  SortieResponse,
+  ArchonHuntResponse,
+  Invasion,
+  CyclesResponse,
+} from '../types'
 
 export async function fetchFissures(
   platform: Platform,
@@ -85,6 +91,6 @@ export async function fetchInvasions(platform: Platform): Promise<Invasion[]> {
   return getJson<Invasion[]>(`/api/warframe/invasions?platform=${platform}`)
 }
 
-export async function fetchCycles(platform: Platform) {
-  return getJson<any>(`/api/warframe/cycles?platform=${platform}`)
+export async function fetchCycles(platform: Platform): Promise<CyclesResponse> {
+  return getJson<CyclesResponse>(`/api/warframe/cycles?platform=${platform}`)
 }

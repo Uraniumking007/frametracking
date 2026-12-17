@@ -1,31 +1,33 @@
+import * as React from 'react'
+import { createFileRoute, useSearch } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { AlertTriangle, Clock, Gift, MapPin, Star } from 'lucide-react'
+import { FactionSigil } from '@/components/artwork/WarframeSigils'
+import { TrackerLoadError, TrackerPage } from '@/components/TrackerPage'
+import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
+import { formatTimeRemaining, useTime } from '@/hooks/use-time'
+import { resolveMissionType, safeText } from '@/lib/helpers/helpers'
+import { useNodeLabel } from '@/lib/helpers/node-resolver'
+import { useResolvedItemNames } from '@/lib/helpers/resolveItems'
+import { matchesKeywordWatch, useWatchlist } from '@/lib/store/watchlistStore'
+import { fetchAlerts } from '@/lib/warframe/api'
 import { validatePlatform } from '@/lib/warframe/platform'
-import { useTime, formatTimeRemaining } from "@/hooks/use-time";
-import { TrackerPage, TrackerLoadError } from "@/components/TrackerPage";
-import * as React from "react";
-import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import type { Alert } from "@/lib/warframe/types";
-import { fetchAlerts } from "@/lib/warframe/api";
-import { Skeleton } from "@/components/ui/skeleton";
-import { AlertTriangle, Clock, Gift, MapPin } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { resolveMissionType, safeText } from "@/lib/helpers/helpers";
-import { useNodeLabel } from "@/lib/helpers/node-resolver";
-import { useResolvedItemNames } from "@/lib/helpers/resolveItems";
+import type { Alert } from '@/lib/warframe/types'
 
-export const Route = createFileRoute("/alerts")({
+export const Route = createFileRoute('/alerts')({
   component: AlertsPage,
-});
+})
 
 function AlertsPage() {
-  const search: {platform?: string} = useSearch({ strict: false })
+  const search: { platform?: string } = useSearch({ strict: false })
   const platform = validatePlatform(search.platform ?? null)
 
   const alerts = useQuery({
-    queryKey: ["wf", platform, "alerts"],
+    queryKey: ['wf', platform, 'alerts'],
     queryFn: () => fetchAlerts(platform),
     staleTime: 45_000,
-  });
+  })
 
   return (
     <TrackerPage title="Alerts">
@@ -37,20 +39,15 @@ function AlertsPage() {
           />
         ) : alerts.isLoading ? (
           <div className="space-y-3">
-            <div className="flex gap-2">
-              <Skeleton className="h-6 w-24 bg-secondary/50" />
-              <Skeleton className="h-6 w-20 bg-secondary/50" />
-              <Skeleton className="h-6 w-28 bg-secondary/50" />
-            </div>
+            <Skeleton className="h-14 w-full bg-secondary/50" />
+            <Skeleton className="h-14 w-full bg-secondary/50" />
           </div>
         ) : !alerts.data || alerts.data.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
-            <AlertTriangle className="w-12 h-12 text-muted-foreground mb-3" />
-            <div className="text-muted-foreground text-sm">
-              No active alerts
-            </div>
-            <div className="text-muted-foreground text-xs mt-1">
-              Alerts will appear here when available
+            <AlertTriangle className="mb-3 size-12 text-muted-foreground" />
+            <div className="text-sm text-muted-foreground">No active alerts</div>
+            <div className="mt-1 text-xs text-muted-foreground">
+              Alerts will appear here when Lotus transmissions go live
             </div>
           </div>
         ) : (
@@ -58,71 +55,72 @@ function AlertsPage() {
         )}
       </div>
     </TrackerPage>
-  );
+  )
 }
 
 function useAlertRewards(alert: Alert) {
   const itemIdentifiers = React.useMemo(() => {
-    const identifiers: string[] = [];
-    const { missionReward = {} } = alert.MissionInfo;
+    const identifiers: string[] = []
+    const { missionReward = {} } = alert.MissionInfo
 
     if (Array.isArray(missionReward.items))
-      identifiers.push(...missionReward.items);
+      identifiers.push(...missionReward.items)
 
     if (Array.isArray(missionReward.countedItems)) {
       for (const item of missionReward.countedItems) {
         const identifier =
-          safeText(item.type) || safeText(item._id) || safeText(item.item);
+          safeText(item.type) || safeText(item._id) || safeText(item.item)
 
-        if (identifier) identifiers.push(identifier);
+        if (identifier) identifiers.push(identifier)
       }
     }
 
-    return identifiers;
-  }, [alert.MissionInfo]);
+    return identifiers
+  }, [alert.MissionInfo])
 
-  const { resolvedNames, isLoading } = useResolvedItemNames(itemIdentifiers);
+  const { resolvedNames, isLoading } = useResolvedItemNames(itemIdentifiers)
 
   const rewardText = React.useMemo(() => {
-    const parts: string[] = [];
-    const { missionReward = {} } = alert.MissionInfo;
+    const parts: string[] = []
+    const { missionReward = {} } = alert.MissionInfo
 
     const itemStr =
-      safeText(missionReward.itemString) || safeText(missionReward.asString);
+      safeText(missionReward.itemString) || safeText(missionReward.asString)
 
     if (itemStr) {
-      parts.push(itemStr);
+      parts.push(itemStr)
     } else {
       if (Array.isArray(missionReward.countedItems)) {
         for (const item of missionReward.countedItems) {
-          const qty = item.count || item.quantity || item.qty;
+          const qty = item.count || item.quantity || item.qty
 
           const identifier =
-            safeText(item.type) || safeText(item._id) || safeText(item.item);
+            safeText(item.type) || safeText(item._id) || safeText(item.item)
 
           const name = identifier
             ? resolvedNames[identifier] || identifier
-            : safeText(item.name);
+            : safeText(item.name)
 
-          if (name) parts.push(`${qty ? `${qty}x ` : ""}${name}`);
+          if (name) parts.push(`${qty ? `${qty}x ` : ''}${name}`)
         }
       }
 
-      if (missionReward.credits) parts.push(`${missionReward.credits}cr`);
+      if (missionReward.credits)
+        parts.push(`${missionReward.credits.toLocaleString()}cr`)
 
       if (Array.isArray(missionReward.items)) {
         const resolvedItems = missionReward.items.map(
           (it) => resolvedNames[it] || it,
-        );
+        )
 
-        if (resolvedItems.length) parts.push(resolvedItems.join(" + "));
+        if (resolvedItems.length) parts.push(resolvedItems.join(' + '))
       }
     }
 
-    return parts.length ? parts.join(" + ") : "—";
-  }, [alert.MissionInfo, resolvedNames]);
+    return parts.length ? parts.join(' + ') : ''
+  }, [alert.MissionInfo, resolvedNames])
 
-  return { rewardText, isLoading };
+  return { rewardText, isLoading }
 }
 
 function alertExpiry(alert: Alert) {
@@ -132,92 +130,114 @@ function alertExpiry(alert: Alert) {
     Number(alert.Expiration) ||
     Number(alert.ExpiryDate) ||
     Infinity
-  );
+  )
 }
 
 function useAlertExpiration(alert: Alert) {
-  const end = alertExpiry(alert);
-  const now = useTime();
-  const left = formatTimeRemaining(String(end), now);
+  const end = alertExpiry(alert)
+  const now = useTime()
+  const left = formatTimeRemaining(String(end), now)
 
   return {
-    expiresText: left === "0m 0s" ? "Expired" : left || "—",
-    isExpiringSoon: end > now.getTime() && end - now.getTime() < 1800000,
-  };
+    expiresText: left === '0m 0s' ? 'Expired' : left || '--',
+    isExpiringSoon: end > now.getTime() && end - now.getTime() < 1_800_000,
+  }
 }
 
 function AlertsList({ data }: { data: Alert[] }) {
-  const rows = [...data].sort((a, b) => alertExpiry(a) - alertExpiry(b));
+  const rows = [...data].sort((a, b) => alertExpiry(a) - alertExpiry(b))
 
   return (
-    <div className="space-y-3">
+    <div className="divide-y divide-border/80">
       {rows.map((alert) => (
         <AlertRow key={alert.id} alert={alert} />
       ))}
     </div>
-  );
+  )
 }
 
 function AlertRow({ alert }: { alert: Alert }) {
-  const { rewardText, isLoading: rewardsLoading } = useAlertRewards(alert);
-  const { expiresText, isExpiringSoon } = useAlertExpiration(alert);
+  const watch = useWatchlist()
+  const { rewardText, isLoading: rewardsLoading } = useAlertRewards(alert)
+  const { expiresText, isExpiringSoon } = useAlertExpiration(alert)
 
   const rawLocation =
-    alert.MissionInfo.location || alert.MissionInfo.Node || alert.Node;
+    alert.MissionInfo.location || alert.MissionInfo.Node || alert.Node
 
   const location = useNodeLabel(
     alert.resolvedNodeLabel ? undefined : rawLocation,
-  );
+  )
 
-  const resolvedLocation = alert.resolvedNodeLabel || location.data || "—";
-  const locationLoading = location.isLoading;
+  const resolvedLocation =
+    alert.resolvedNodeLabel || location.data || 'Unknown location'
+
+  const locationLoading = location.isLoading
 
   const locationText = React.useMemo(() => {
     const missionType =
-      resolveMissionType(alert.MissionInfo.missionType) || "Unknown Mission";
+      resolveMissionType(alert.MissionInfo.missionType) || 'Unknown Mission'
 
-    return `${resolvedLocation} • ${missionType}`;
-  }, [resolvedLocation, alert.MissionInfo.missionType]);
+    return `${resolvedLocation} · ${missionType}`
+  }, [resolvedLocation, alert.MissionInfo.missionType])
+
+  const matchedKeyword = matchesKeywordWatch(
+    `${resolvedLocation} ${rewardText}`,
+    watch.keywords,
+  )
 
   return (
-    <div className="group p-3 rounded-lg bg-secondary/30 border border-border hover:bg-secondary/50 hover:border-border transition-all duration-200">
-      <div className="flex items-start gap-3">
-        <div className="flex-shrink-0 mt-0.5">
-          <MapPin className="w-4 h-4 text-muted-foreground" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <div className="text-sm font-medium text-foreground break-words">
-              {locationLoading ? "Loading location..." : locationText}
-            </div>
+    <div className="flex items-start gap-3 py-3.5">
+      <div className="mt-0.5 shrink-0">
+        {alert.resolvedFaction ? (
+          <FactionSigil
+            faction={alert.resolvedFaction}
+            className="size-4 text-primary"
+          />
+        ) : (
+          <MapPin className="size-4 text-muted-foreground" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="break-words text-sm font-medium text-foreground">
+            {locationLoading ? 'Loading location…' : locationText}
           </div>
-          {rewardText !== "—" && (
-            <div className="flex items-center gap-2 mb-2">
-              <Gift className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-              <div className="text-xs text-emerald-200 font-medium break-words">
-                {rewardsLoading ? "Loading rewards..." : rewardText}
-              </div>
-            </div>
+          {matchedKeyword && (
+            <Badge
+              variant="outline"
+              className="border-primary/50 bg-primary/15 px-1.5 py-0 font-hud text-[10px] uppercase tracking-wider text-primary"
+            >
+              <Star aria-hidden="true" className="size-2.5 fill-primary text-primary" />
+              {matchedKeyword}
+            </Badge>
           )}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1">
-              <Clock
-                className={`w-3 h-3 ${isExpiringSoon ? "text-destructive-foreground" : "text-muted-foreground"}`}
-              />
-              <span
-                className={`text-xs tabular-nums ${isExpiringSoon ? "text-destructive-foreground font-medium" : "text-muted-foreground"}`}
-              >
-                {expiresText}
-              </span>
+        </div>
+        {Boolean(rewardText) && (
+          <div className="flex items-center gap-2">
+            <Gift className="size-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
+            <div className="break-words text-xs font-medium text-emerald-200">
+              {rewardsLoading ? 'Loading rewards…' : rewardText}
             </div>
-            {isExpiringSoon && (
-              <Badge className="bg-red-500/20 text-red-200 border-red-400/40 text-xs px-2 py-0.5 font-medium">
-                Expiring Soon
-              </Badge>
-            )}
           </div>
+        )}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1">
+            <Clock
+              className={`size-3 ${isExpiringSoon ? 'text-destructive-foreground' : 'text-muted-foreground'}`}
+            />
+            <span
+              className={`text-xs tabular-nums ${isExpiringSoon ? 'font-medium text-destructive-foreground' : 'text-muted-foreground'}`}
+            >
+              {expiresText}
+            </span>
+          </div>
+          {isExpiringSoon && (
+            <Badge className="border-red-400/40 bg-red-500/20 px-2 py-0.5 text-xs font-medium text-red-200">
+              Expiring Soon
+            </Badge>
+          )}
         </div>
       </div>
     </div>
-  );
+  )
 }

@@ -11,7 +11,7 @@ export async function fetchSolNodes(): Promise<Partial<Record<string, SolNodeEnt
 export async function resolveNodeLabel(code?: string | SolNodeEntry | null): Promise<string> {
   const raw = safeText(code)?.trim()
 
-  if (!raw) return '—'
+  if (!raw) return 'Unknown location'
 
   const normalized = normalizeNodeCode(raw)
   const nodes = await fetchSolNodes()

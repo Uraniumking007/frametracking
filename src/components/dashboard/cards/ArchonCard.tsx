@@ -1,54 +1,82 @@
-import { validatePlatform } from '@/lib/warframe/platform'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Skeleton } from '@/components/ui/skeleton'
-import { ExpandableCard } from '@/components/ui/expandable-card'
-import {
-  safeText,
-  resolveMissionType,
-} from '@/lib/helpers/helpers'
-import { fetchArchonHunt } from '@/lib/warframe/api'
-import { useQuery } from '@tanstack/react-query'
 import { useSearch } from '@tanstack/react-router'
+import { FactionSigil } from '@/components/artwork/WarframeSigils'
+import { TrackerLoadError } from '@/components/TrackerPage'
+import { Badge } from '@/components/ui/badge'
+import { ExpandableCard } from '@/components/ui/expandable-card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { resolveArchonShard } from '@/lib/helpers/archon'
+import { resolveMissionType, safeText } from '@/lib/helpers/helpers'
+import { validatePlatform } from '@/lib/warframe/platform'
+import { useArchonHunt } from '@/lib/warframe/queries'
+import type { ArchonHuntResponse, ArchonMission } from '@/lib/warframe/types'
 
 export function ArchonCard({ full = false }: { full?: boolean }) {
-  const search: {platform?: string} = useSearch({ strict: false })
+  const search: { platform?: string } = useSearch({ strict: false })
   const platform = validatePlatform(search.platform ?? null)
+  const archon = useArchonHunt(platform)
 
-  const archon = useQuery({
-    queryKey: ['wf', platform, 'archonHunt'],
-    queryFn: () => fetchArchonHunt(platform),
-    staleTime: 15 * 60_000, // 15 minutes - archon hunt changes weekly
-  })
+  if (full && archon.isError && !archon.data) {
+    return (
+      <TrackerLoadError
+        subject="the Archon Hunt"
+        retry={() => void archon.refetch()}
+      />
+    )
+  }
+
+  const bossName = archon.data?.boss ? archon.data.boss.replaceAll('_', ' ') : ''
+  const shard = bossName ? resolveArchonShard(bossName) : null
 
   return (
     <ExpandableCard
+      cardId="archon"
+      inline={full}
+      href="/archon-hunt"
       title="Weekly Archon Hunt"
       expanded={
         <ArchonExpanded isLoading={archon.isLoading} data={archon.data} />
       }
     >
-      <Card className="group hover:shadow-xl transition-all duration-300 border-border bg-gradient-to-br from-muted/50 to-card/50 backdrop-blur-sm hover:from-muted/70 hover:to-card/70 flex flex-col h-72 md:h-80 overflow-hidden">
-        <CardHeader className="px-4 border-b border-border">
-          <CardTitle className="flex items-center gap-2 text-foreground">
-            <div className="w-2 h-2 bg-indigo-400 rounded-full"></div>
-            Weekly Archon Hunt
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1 overflow-auto">
-          {archon.isLoading ? (
-            <div className="space-y-3">
-              <Skeleton className="h-4 w-3/4 bg-secondary" />
-              <Skeleton className="h-4 w-2/3 bg-secondary" />
-              <Skeleton className="h-4 w-1/2 bg-secondary" />
-            </div>
-          ) : full ? (
-            <ArchonExpanded isLoading={false} data={archon.data} />
-          ) : (
-            <ArchonList missions={archon.data?.missions} limit={3} />
+      <div className="flex flex-col">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <FactionSigil
+              faction="narmer"
+              className="size-4 shrink-0 text-steel"
+            />
+            <h4 className="font-hud truncate text-sm font-semibold uppercase tracking-wider text-foreground">
+              Archon Hunt
+            </h4>
+          </div>
+          {shard && (
+            <Badge variant="outline" className={`shrink-0 px-2 py-0 text-[11px] ${shard.tone}`}>
+              {shard.shortLabel}
+            </Badge>
           )}
-        </CardContent>
-      </Card>
+        </div>
+
+        <div className="p-4">
+          {archon.isLoading ? (
+            <div className="space-y-2.5">
+              <Skeleton className="h-10 w-full bg-secondary" />
+              <Skeleton className="h-10 w-full bg-secondary" />
+              <Skeleton className="h-10 w-full bg-secondary" />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {bossName && (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-foreground">{bossName}</span>
+                  <span className="tabular-nums text-muted-foreground">
+                    {archon.data?.eta || '--'}
+                  </span>
+                </div>
+              )}
+              <ArchonList missions={archon.data?.missions} limit={3} />
+            </div>
+          )}
+        </div>
+      </div>
     </ExpandableCard>
   )
 }
@@ -58,28 +86,63 @@ function ArchonExpanded({
   data,
 }: {
   isLoading: boolean
-  data?: any
+  data?: ArchonHuntResponse
 }) {
   if (isLoading) {
     return (
       <div className="space-y-3">
-        <Skeleton className="h-4 w-3/4 bg-secondary" />
-        <Skeleton className="h-4 w-2/3 bg-secondary" />
-        <Skeleton className="h-4 w-1/2 bg-secondary" />
+        <Skeleton className="h-6 w-48 bg-secondary" />
+        <Skeleton className="h-12 w-full bg-secondary" />
+        <Skeleton className="h-12 w-full bg-secondary" />
       </div>
     )
   }
 
-  return <ArchonList missions={data?.missions} />
+  const bossName = data?.boss ? data.boss.replaceAll('_', ' ') : 'Weekly Hunt'
+  const shard = data?.boss ? resolveArchonShard(data.boss) : null
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+        <div className="flex items-center gap-2.5">
+          <FactionSigil faction="narmer" className="size-5 text-steel" />
+          <h2 className="font-display text-xl font-semibold">{bossName}</h2>
+          {shard && (
+            <Badge variant="outline" className={shard.tone}>
+              {shard.shortLabel}
+            </Badge>
+          )}
+        </div>
+        <span className="text-xs tabular-nums text-muted-foreground">
+          Resets in {data?.eta || '--'}
+        </span>
+      </div>
+      <ArchonList missions={data?.missions} />
+    </div>
+  )
 }
 
-function ArchonList({ missions, limit }: { missions?: any[]; limit?: number }) {
+function ArchonList({
+  missions,
+  limit,
+}: {
+  missions?: ArchonMission[]
+  limit?: number
+}) {
   const list = Array.isArray(missions) ? missions : []
   const slice = limit !== undefined ? list.slice(0, limit) : list
 
+  if (!slice.length) {
+    return (
+      <p className="py-4 text-center text-sm text-muted-foreground">
+        No active Archon Hunt missions
+      </p>
+    )
+  }
+
   return (
-    <div className="space-y-3">
-      {slice.map((m: any, i: number) => (
+    <div className="divide-y divide-border/70">
+      {slice.map((m, i) => (
         <ArchonMissionItem key={m.node} mission={m} index={i} />
       ))}
     </div>
@@ -90,26 +153,31 @@ function ArchonMissionItem({
   mission,
   index,
 }: {
-  mission: any
+  mission: ArchonMission
   index: number
 }) {
   const nodeLabel = mission.resolvedNodeLabel || mission.node || 'Unknown Node'
+  const missionType = resolveMissionType(safeText(mission.missionType) || '')
 
   return (
-    <div className="p-3 rounded-lg mr-6 bg-secondary/30 hover:bg-secondary/50 transition-colors border border-border">
-      <div className="flex items-center justify-between mb-1">
-        <span className="text-sm font-medium text-foreground">
-          Mission {index + 1}
+    <div className="flex items-center justify-between gap-3 py-2.5">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full border border-steel/45 bg-steel/15 text-xs font-bold text-steel">
+          {index + 1}
         </span>
-        <Badge
-          variant="secondary"
-          className="bg-indigo-500/20 text-indigo-300 border-indigo-400/30 text-xs"
-        >
-          {resolveMissionType(safeText(mission.missionType) || '')}
-        </Badge>
+        <div className="min-w-0">
+          <div className="truncate text-sm font-medium text-foreground">
+            {nodeLabel}
+          </div>
+          <div className="text-xs text-muted-foreground">Stage {index + 1}</div>
+        </div>
       </div>
-      <div className="text-sm text-secondary-foreground">{nodeLabel}</div>
+      <Badge
+        variant="outline"
+        className="shrink-0 border-steel/35 bg-steel/10 text-xs text-steel"
+      >
+        {missionType}
+      </Badge>
     </div>
   )
 }
-

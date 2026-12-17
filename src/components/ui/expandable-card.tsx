@@ -1,47 +1,88 @@
-import { useState } from 'react'
-import type { ReactNode } from 'react'
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { useState, type ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import { Expand } from 'lucide-react'
+import { DeckPinControls } from '@/components/portal/DeckCustomizerBar'
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import {
+  isCardPinned,
+  useDeckLayout,
+  type DeckCardId,
+} from '@/lib/store/deckLayoutStore'
 
 type ExpandableCardProps = {
   title: string
   children: ReactNode
   expanded?: ReactNode
   inline?: boolean
+  href?: string
+  cardId?: DeckCardId
 }
 
-export function ExpandableCard({ title, children, expanded, inline = false }: ExpandableCardProps) {
+export function ExpandableCard({
+  title,
+  children,
+  expanded,
+  inline = false,
+  href,
+  cardId,
+}: ExpandableCardProps) {
   const [open, setOpen] = useState(false)
+  const { pinnedIds } = useDeckLayout()
 
   if (inline) return expanded ?? children
 
+  const pinned = cardId ? isCardPinned(pinnedIds, cardId) : false
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <div className="relative min-w-0" data-slot="expandable-card">
-        <div
-          data-slot="expandable-preview"
-          className="group relative [&_:is(a,button,input,label,select,summary,textarea):not([data-slot=expandable-details])]:relative [&_:is(a,button,input,label,select,summary,textarea):not([data-slot=expandable-details])]:z-10"
-        >
+      <div
+        className={`codex-panel flex flex-col ${pinned ? 'codex-panel-pinned' : ''}`}
+        style={cardId ? { viewTransitionName: `deck-card-${cardId}` } : undefined}
+        data-slot="expandable-card"
+      >
+        <div data-slot="expandable-preview" className="min-w-0 flex-1">
           {children}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/80 bg-background/40 px-4 py-2 text-xs">
           <DialogTrigger asChild>
             <button
               type="button"
               data-slot="expandable-details"
-              className="cursor-pointer after:absolute after:inset-0 m-2 rounded px-1 py-1 text-xs font-medium text-secondary-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
-              aria-label={`View details for ${title}`}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 font-hud text-[11px] font-semibold uppercase tracking-wider text-secondary-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+              aria-label={`Quick inspect ${title}`}
             >
-              View details <span aria-hidden="true">↗</span>
+              <Expand className="size-3.5" aria-hidden="true" />
+              <span>Quick Inspect</span>
             </button>
           </DialogTrigger>
+          <div className="flex items-center gap-3">
+            {cardId && <DeckPinControls cardId={cardId} title={title} />}
+            {href && (
+              <Link
+                to={href}
+                search={(prev) => prev}
+                className="font-hud text-[11px] font-semibold uppercase tracking-wider text-primary hover:underline"
+              >
+                Full Tracker →
+              </Link>
+            )}
+          </div>
         </div>
       </div>
+
       <DialogContent
         aria-describedby={undefined}
-        className="dark flex max-h-[85dvh] flex-col gap-0 border-border bg-card p-0 text-foreground sm:max-w-4xl"
+        className="dark codex-panel flex max-h-[85dvh] flex-col gap-0 border-border bg-card p-0 text-foreground sm:max-w-4xl"
       >
-        <DialogTitle className="border-b border-border px-4 py-4 pr-12 text-base">
+        <DialogTitle className="font-display border-b border-border px-5 py-4 pr-12 text-lg tracking-wide">
           {title}
         </DialogTitle>
-        <div className="min-h-0 overflow-auto p-4">
+        <div className="scroll-region-bounded min-h-0 p-5">
           {expanded ?? children}
         </div>
       </DialogContent>

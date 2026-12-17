@@ -1,94 +1,101 @@
+import { useEffect, useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
+import { Calendar, Gift, MapPin } from 'lucide-react'
+import { FactionSigil } from '@/components/artwork/WarframeSigils'
+import { TrackerLoadError } from '@/components/TrackerPage'
+import { Badge } from '@/components/ui/badge'
+import { ExpandableCard } from '@/components/ui/expandable-card'
+import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
+import { parseEventDate } from '@/lib/helpers/event-date'
+import { resolveEventDescription, safeText } from '@/lib/helpers/helpers'
 import { validatePlatform } from '@/lib/warframe/platform'
-import { Progress } from "@/components/ui/progress";
-import { TrackerLoadError } from "@/components/TrackerPage";
-import { parseEventDate } from "@/lib/helpers/event-date";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ExpandableCard } from "@/components/ui/expandable-card";
-import { resolveEventDescription, safeText } from "@/lib/helpers/helpers";
-import { Calendar, MapPin, Gift } from "lucide-react";
-import { fetchEvents } from "@/lib/warframe/api";
-import { useQuery } from "@tanstack/react-query";
-import { useSearch } from "@tanstack/react-router";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { useEvents } from '@/lib/warframe/queries'
+import type { Event } from '@/lib/warframe/types'
+
+interface EventItemData extends Event {
+  active?: boolean
+  isActive?: boolean
+  Count?: number
+  Goal?: number
+  HealthPct?: number
+  InterimGoals?: number[]
+}
 
 export function EventsCard({ full = false }: { full?: boolean }) {
-  const search: {platform?: string} = useSearch({ strict: false })
+  const search: { platform?: string } = useSearch({ strict: false })
   const platform = validatePlatform(search.platform ?? null)
+  const events = useEvents(platform)
 
-  const events = useQuery({
-    queryKey: ["wf", platform, "events"],
-    queryFn: () => fetchEvents(platform),
-    staleTime: 2 * 60_000, // 2 minutes - events change less frequently than alerts
-  });
+  const items: EventItemData[] = events.data ?? []
 
   if (full && events.isError && !events.data) {
     return (
-      <TrackerLoadError subject="events" retry={() => void events.refetch()} />
-    );
+      <TrackerLoadError
+        subject="events"
+        retry={() => void events.refetch()}
+      />
+    )
   }
 
   return (
     <ExpandableCard
+      cardId="events"
       inline={full}
+      href="/events"
       title="Special Events"
       expanded={
-        <EventsExpanded isLoading={events.isLoading} data={events.data} />
+        <EventsExpanded isLoading={events.isLoading} data={items} />
       }
     >
-      <Card className="group hover:shadow-xl transition-all duration-300 border-border bg-gradient-to-br from-muted/50 to-card/50 backdrop-blur-sm hover:from-muted/70 hover:to-card/70 flex flex-col h-72 md:h-80 overflow-hidden">
-        <CardHeader className="px-4 border-b border-border">
-          <CardTitle className="flex items-center gap-3 text-foreground">
-            <span className="text-lg font-semibold">Special Events</span>
-            <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-              <Calendar className="w-3 h-3" />
-              <span>{events.data?.length || 0} active</span>
-            </div>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1 overflow-auto">
-          <div className="min-h-full">
-            {events.isLoading ? (
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="animate-pulse">
-                    <Skeleton className="h-20 w-full bg-gradient-to-r from-secondary/50 to-slate-600/50 rounded-xl" />
-                  </div>
-                ))}
-              </div>
-            ) : full ? (
-              <EventsExpanded isLoading={false} data={events.data} />
-            ) : (
-              <EventsList items={events.data} limit={1} />
-            )}
+      <div className="flex flex-col">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Calendar className="size-4 text-primary" aria-hidden="true" />
+            <h4 className="font-hud text-sm font-semibold uppercase tracking-wider text-foreground">
+              Special Events
+            </h4>
           </div>
-        </CardContent>
-      </Card>
+          <Badge
+            variant="outline"
+            className="border-primary/40 bg-primary/10 px-2 py-0 text-xs tabular-nums text-primary"
+          >
+            {items.length} active
+          </Badge>
+        </div>
+
+        <div className="p-4">
+          {events.isLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-16 w-full bg-secondary" />
+              <Skeleton className="h-16 w-full bg-secondary" />
+            </div>
+          ) : (
+            <EventsList items={items} limit={2} />
+          )}
+        </div>
+      </div>
     </ExpandableCard>
-  );
+  )
 }
 
 function EventsExpanded({
   isLoading,
   data,
 }: {
-  isLoading: boolean;
-  data?: any[];
+  isLoading: boolean
+  data?: EventItemData[]
 }) {
   if (isLoading) {
     return (
-      <div className="grid gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="animate-pulse">
-            <Skeleton className="h-32 w-full bg-gradient-to-r from-secondary/50 to-slate-600/50 rounded-xl" />
-          </div>
-        ))}
+      <div className="space-y-3">
+        <Skeleton className="h-24 w-full bg-secondary" />
+        <Skeleton className="h-24 w-full bg-secondary" />
       </div>
-    );
+    )
   }
 
-  return <EventsList items={data} expanded />;
+  return <EventsList items={data} expanded />
 }
 
 function EventsList({
@@ -96,246 +103,214 @@ function EventsList({
   limit,
   expanded,
 }: {
-  items?: any[];
-  limit?: number;
-  expanded?: boolean;
+  items?: EventItemData[]
+  limit?: number
+  expanded?: boolean
 }) {
   const rows = [...(items ?? [])].sort(
     (a, b) =>
-      (Number(a.Expiry?.$date?.$numberLong) || Infinity) -
-      (Number(b.Expiry?.$date?.$numberLong) || Infinity),
-  );
+      (Number(a.Expiry?.$date.$numberLong) || Infinity) -
+      (Number(b.Expiry?.$date.$numberLong) || Infinity),
+  )
 
-  const slice = limit !== undefined ? rows.slice(0, limit) : rows;
+  const slice = limit !== undefined ? rows.slice(0, limit) : rows
 
   if (slice.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-full text-muted-foreground">
-        <Calendar className="w-12 h-12 mb-4 opacity-50" />
+      <div className="flex flex-col items-center justify-center py-6 text-muted-foreground">
+        <Calendar className="mb-2 size-8 opacity-60" aria-hidden="true" />
         <p className="text-sm">No active events</p>
       </div>
-    );
+    )
   }
 
   return (
     <div
-      className={`space-y-4 ${expanded ? "ml-2 border-l pl-5 [&>div]:before:absolute [&>div]:before:-left-[25px] [&>div]:before:top-6 [&>div]:before:size-2 [&>div]:before:rounded-full [&>div]:before:bg-primary" : ""}`}
+      className={
+        expanded
+          ? 'ml-2 space-y-5 border-l border-border pl-5 [&>div]:relative [&>div]:before:absolute [&>div]:before:-left-[25px] [&>div]:before:top-4 [&>div]:before:size-2 [&>div]:before:rounded-full [&>div]:before:bg-primary'
+          : 'divide-y divide-border/70'
+      }
     >
-      {slice.map((ev: any, index: number) => (
+      {slice.map((ev, index) => (
         <EventItem
-          key={ev.id || ev._id?.$oid || ev.Desc || `event-${index}`}
+          key={ev.id ?? ev._id?.$oid ?? ev.Desc ?? `event-${index}`}
           event={ev}
         />
       ))}
     </div>
-  );
+  )
 }
 
-function EventItem({ event }: { event: any }) {
-  const isActive = event.active || event.isActive;
-  const count = event.Count || 0;
-  const goal = event.Goal || 0;
-  const healthPct = event.HealthPct || 0;
-  const interimGoals = event.InterimGoals || [];
-  const activation = parseEventDate(event.Activation?.$date?.$numberLong);
-  const expiry = parseEventDate(event.Expiry?.$date?.$numberLong);
+const factionToneMap = new Map<string, string>([
+  ['grineer', 'border-red-400/35 bg-red-500/15 text-destructive-foreground'],
+  ['corpus', 'border-void/35 bg-void/15 text-void'],
+  ['infested', 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'],
+  ['orokin', 'border-primary/40 bg-primary/15 text-primary'],
+])
 
-  const [description, setDescription] = useState(
-    event.Desc || event.ToolTip || event.description || event.tooltip || "",
-  );
+function getFactionColor(faction?: string) {
+  const lower = (faction ?? '').toLowerCase()
 
-  const isLoading = useRef(false);
+  for (const [key, tone] of factionToneMap.entries()) {
+    if (lower.includes(key)) return tone
+  }
+
+  return 'border-purple-400/35 bg-purple-500/15 text-purple-300'
+}
+
+function EventItem({ event }: { event: EventItemData }) {
+  const isActive = event.active || event.isActive
+  const count = event.Count ?? 0
+  const goal = event.Goal ?? 0
+  const healthPct = event.HealthPct ?? 0
+  const interimGoals = event.InterimGoals ?? []
+  const activation = parseEventDate(event.Activation?.$date.$numberLong)
+  const expiry = parseEventDate(event.Expiry?.$date.$numberLong)
+
+  const rawDesc =
+    event.resolvedDescription ||
+    event.Desc ||
+    event.ToolTip ||
+    event.description ||
+    event.tooltip ||
+    ''
+
+  const [resolvedLotusDesc, setResolvedLotusDesc] = useState<string | null>(
+    null,
+  )
+
   useEffect(() => {
-    if (isLoading.current) return;
-    isLoading.current = true;
+    if (!rawDesc.startsWith('/Lotus/')) return
 
-    const fetchDescription = async () => {
-      const desc = await resolveEventDescription(description);
-      setDescription(desc);
-      isLoading.current = false;
-    };
+    let cancelled = false
 
-    void fetchDescription();
-  }, [description]);
-  const location = event.resolvedLocation || event.Node || "";
-  const faction = event.resolvedFaction || event.faction || "";
-  const rewards = event.resolvedRewards || [];
+    void resolveEventDescription(rawDesc).then((resolved) => {
+      if (!cancelled) setResolvedLotusDesc(resolved)
+    })
 
-  // Calculate progress percentage for community events
-  const progressPercentage = goal > 0 ? Math.round((count / goal) * 100) : 0;
+    return () => {
+      cancelled = true
+    }
+  }, [rawDesc])
 
-  // Format dates
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const description = rawDesc.startsWith('/Lotus/')
+    ? (resolvedLotusDesc ?? rawDesc)
+    : rawDesc
 
-  const getFactionColor = (faction?: string) => {
-    if (!faction)
-      return "bg-purple-500/20 text-purple-300 border-purple-400/30";
-    const factionKey = faction.toLowerCase();
+  const location = event.resolvedLocation || event.Node || ''
+  const faction = event.resolvedFaction || event.faction || ''
+  const rewards = event.resolvedRewards ?? []
+  const progressPercentage = goal > 0 ? Math.round((count / goal) * 100) : 0
 
-    if (factionKey.includes("grineer"))
-      return "bg-red-500/20 text-destructive-foreground border-red-400/30";
-
-    if (factionKey.includes("corpus"))
-      return "bg-primary/20 text-primary border-primary/30";
-
-    if (factionKey.includes("infested"))
-      return "bg-green-500/20 text-green-300 border-green-400/30";
-
-    if (factionKey.includes("orokin"))
-      return "bg-yellow-500/20 text-yellow-300 border-yellow-400/30";
-
-    return "bg-purple-500/20 text-purple-300 border-purple-400/30";
-  };
+  const formatDate = (date: Date) =>
+    date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
 
   return (
-    <div className="group relative border-b py-4">
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-3">
-          <Badge className={`text-xs font-medium ${getFactionColor(faction)}`}>
-            {safeText(faction) || "Event"}
-          </Badge>
-          {isActive && (
-            <div className="flex items-center gap-1 text-green-400">
-              <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-              <span className="text-xs font-medium">Active</span>
-            </div>
-          )}
-        </div>
+    <div className="space-y-2.5 py-3 first:pt-0 last:pb-0">
+      <div className="flex items-center justify-between gap-2">
+        <Badge
+          variant="outline"
+          className={`inline-flex items-center gap-1.5 text-xs ${getFactionColor(faction)}`}
+        >
+          <FactionSigil faction={faction} className="size-3.5" />
+          <span>{safeText(faction) || 'Operation'}</span>
+        </Badge>
+        {isActive && (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
+            Active
+          </span>
+        )}
       </div>
 
-      <div className="space-y-3">
-        {/* Event Description */}
-        <Suspense
-          fallback={
-            <Skeleton className="h-4 w-full bg-gradient-to-r from-secondary/50 to-slate-600/50 rounded-xl" />
-          }
-        >
-          <p className="text-sm text-foreground capitalize leading-relaxed line-clamp-2">
-            {description}
-          </p>
-        </Suspense>
+      <p className="line-clamp-2 text-sm font-medium capitalize leading-relaxed text-foreground">
+        {description || 'Active Warframe Operation'}
+      </p>
 
-        {/* Location Information */}
-        {location && (
-          <div className="flex items-center gap-2 text-xs text-secondary-foreground">
-            <MapPin className="w-3 h-3" />
-            <span>Location: {location}</span>
-          </div>
-        )}
+      {location && (
+        <div className="flex items-center gap-1.5 text-xs text-secondary-foreground">
+          <MapPin className="size-3" aria-hidden="true" />
+          <span>{location}</span>
+        </div>
+      )}
 
-        {/* Community Event Progress */}
-        {goal > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-secondary-foreground">
-                Community Progress
-              </span>
-              <span className="text-muted-foreground">
-                {count.toLocaleString()} / {goal.toLocaleString()}
-              </span>
-            </div>
-            <Progress
-              aria-label="Community progress"
-              value={Math.max(0, Math.min(progressPercentage, 100))}
-            />
-            <div className="text-xs text-muted-foreground text-center">
-              {progressPercentage}% Complete
-            </div>
-          </div>
-        )}
-
-        {/* Health Percentage for Events */}
-        {healthPct > 0 && (
+      {goal > 0 && (
+        <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-secondary-foreground">Event Health</span>
-            <span className="text-orange-400 font-medium">
-              {Math.round(healthPct * 100)}%
+            <span className="text-secondary-foreground">Community Progress</span>
+            <span className="tabular-nums text-muted-foreground">
+              {count.toLocaleString()} / {goal.toLocaleString()}
             </span>
           </div>
-        )}
+          <Progress
+            aria-label="Community progress"
+            value={Math.max(0, Math.min(progressPercentage, 100))}
+            className="h-1.5"
+          />
+        </div>
+      )}
 
-        {/* Interim Goals Progress */}
-        {interimGoals.length > 0 && (
-          <div className="space-y-1">
-            <div className="text-xs text-secondary-foreground mb-2">
-              Milestone Rewards
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {interimGoals.map((goal: number) => {
-                const isCompleted = count >= goal;
+      {healthPct > 0 && (
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-secondary-foreground">Event Health</span>
+          <span className="font-medium tabular-nums text-primary">
+            {Math.round(healthPct * 100)}%
+          </span>
+        </div>
+      )}
 
-                return (
-                  <div
-                    key={goal}
-                    className={`px-2 py-1 rounded text-xs font-medium ${
-                      isCompleted
-                        ? "bg-green-500/20 text-green-300 border border-green-400/30"
-                        : "bg-input/30 text-muted-foreground border border-border"
-                    }`}
-                  >
-                    {goal}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+      {interimGoals.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {interimGoals.map((milestone) => (
+            <span
+              key={milestone}
+              className={`rounded border px-2 py-0.5 text-xs ${
+                count >= milestone
+                  ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
+                  : 'border-border bg-background/50 text-muted-foreground'
+              }`}
+            >
+              {milestone}
+            </span>
+          ))}
+        </div>
+      )}
 
-        {/* Event Duration */}
-        {(activation || expiry) && (
-          <div className="space-y-1 text-xs">
-            {activation && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Started</span>
-                <time
-                  className="text-secondary-foreground"
-                  dateTime={activation.toISOString()}
-                >
-                  {formatDate(activation)}
-                </time>
-              </div>
-            )}
-            {expiry && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Ends</span>
-                <time
-                  className="text-secondary-foreground"
-                  dateTime={expiry.toISOString()}
-                >
-                  {formatDate(expiry)}
-                </time>
-              </div>
-            )}
-          </div>
-        )}
+      {(activation || expiry) && (
+        <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+          {activation && (
+            <time dateTime={activation.toISOString()}>
+              Started {formatDate(activation)}
+            </time>
+          )}
+          {expiry && (
+            <time dateTime={expiry.toISOString()}>
+              Ends {formatDate(expiry)}
+            </time>
+          )}
+        </div>
+      )}
 
-        {/* Rewards Display */}
-        {rewards.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-xs text-secondary-foreground">
-              <Gift className="w-3 h-3" />
-              <span>Rewards</span>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {rewards.map((reward: string) => (
-                <div
-                  key={reward}
-                  className="px-2 py-1 rounded text-xs font-medium bg-purple-500/20 text-purple-300 border border-purple-400/30"
-                >
-                  {reward}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+      {rewards.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Gift className="size-3.5 text-primary" aria-hidden="true" />
+          {rewards.map((reward) => (
+            <Badge
+              key={reward}
+              variant="outline"
+              className="border-primary/35 bg-primary/10 text-xs text-primary"
+            >
+              {reward}
+            </Badge>
+          ))}
+        </div>
+      )}
     </div>
-  );
+  )
 }

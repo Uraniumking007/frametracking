@@ -17,13 +17,22 @@ export interface Arbitration {
 }
 
 /**
- * Cycle data structure (Cetus, Vallis, Cambion)
+ * Cycle state structure (Cetus, Vallis, Cambion)
  */
 export interface Cycle {
-  id: string
+  id?: string
   state: string
   timeLeft: string
   expiry?: string
+}
+
+/**
+ * Combined open-world cycles API response
+ */
+export interface CyclesResponse {
+  vallis: Cycle
+  cetus: Cycle
+  cambion: Cycle
 }
 
 /**
@@ -45,8 +54,11 @@ export interface NewsItem {
   eta?: string
   message?: string
   link?: string
+  url?: string
   imageLink?: string
+  imageUrl?: string
   priority?: boolean
+  community?: boolean
   date?: string
   startDate?: string
   endDate?: string

@@ -34,7 +34,7 @@ export function formatArbitrationLine(
 
   if (nodeLabel) return nodeLabel
 
-  return prefix || '—'
+  return prefix || 'Pending'
 }
 
 export function resolveMissionType(type: string): string {
@@ -73,7 +73,7 @@ export function resolveMissionType(type: string): string {
 export async function resolveEventDescription(
   description: string,
 ): Promise<string> {
-  if (!description) return '—'
+  if (!description) return ''
   const dict = await fetchDictionary('en')
   const label = dict[description] || description
 

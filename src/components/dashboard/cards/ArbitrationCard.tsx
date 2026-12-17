@@ -1,19 +1,18 @@
-import { TrackerLoadError } from '@/components/TrackerPage'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { formatDistance } from 'date-fns'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ShieldAlert } from 'lucide-react'
+import { TrackerLoadError } from '@/components/TrackerPage'
 import { ExpandableCard } from '@/components/ui/expandable-card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTime } from '@/hooks/use-time'
 import {
+  formatArbitrationLine,
   resolveNodeLabel,
   resolveNodeMeta,
-  formatArbitrationLine,
 } from '@/lib/helpers/helpers'
 import { useArbitrationStore } from '@/lib/store/arbitrationStore'
 
-// Cache for node resolution results
 const nodeResolutionCache = new Map<
   string,
   {
@@ -23,12 +22,9 @@ const nodeResolutionCache = new Map<
   }
 >()
 
-// Helper function to get cached node resolution
 async function getCachedNodeResolution(code: string) {
-  const cacheKey = code
-  const cached = nodeResolutionCache.get(cacheKey)
+  const cached = nodeResolutionCache.get(code)
 
-  // Cache for 5 minutes
   if (cached && Date.now() - cached.timestamp < 5 * 60_000) {
     return cached
   }
@@ -39,7 +35,8 @@ async function getCachedNodeResolution(code: string) {
   ])
 
   const result = { label, meta, timestamp: Date.now() }
-  nodeResolutionCache.set(cacheKey, result)
+
+  nodeResolutionCache.set(code, result)
 
   return result
 }
@@ -47,7 +44,6 @@ async function getCachedNodeResolution(code: string) {
 export function ArbitrationCard({ full = false }: { full?: boolean }) {
   const arbitrationStore = useArbitrationStore()
   const { data, isLoading } = arbitrationStore
-
   const scheduleText = data.scheduleText
 
   if (full && data.error && !scheduleText) {
@@ -61,7 +57,9 @@ export function ArbitrationCard({ full = false }: { full?: boolean }) {
 
   return (
     <ExpandableCard
+      cardId="arbitration"
       inline={full}
+      href="/arbitration"
       title="Arbitration"
       expanded={
         <ArbitrationExpanded
@@ -70,30 +68,30 @@ export function ArbitrationCard({ full = false }: { full?: boolean }) {
         />
       }
     >
-      <Card className="group hover:shadow-xl transition-all duration-300 border-border bg-gradient-to-br from-muted/50 to-card/50 backdrop-blur-sm hover:from-muted/70 hover:to-card/70 flex flex-col h-72 md:h-80 overflow-hidden">
-        <CardHeader className="px-4 border-b border-border">
-          <CardTitle className="flex items-center gap-2 text-foreground">
-            <div className="relative">
-              <div className="w-2 h-2 bg-orange-400 rounded-full animate-pulse"></div>
-              <div className="absolute inset-0 w-2 h-2 bg-orange-300 rounded-full animate-ping opacity-30"></div>
-            </div>
-            <span className="text-sm font-medium">Arbitration</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1 space-y-3">
+      <div className="flex flex-col">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="size-4 text-void" aria-hidden="true" />
+            <h4 className="font-hud text-sm font-semibold uppercase tracking-wider text-foreground">
+              Arbitration
+            </h4>
+          </div>
+          <span className="font-hud text-[11px] uppercase tracking-wider text-void">
+            Vitus Alert
+          </span>
+        </div>
+
+        <div className="p-4">
           {isLoading ? (
             <div className="space-y-3">
-              <Skeleton className="h-5 w-3/4 bg-secondary/50" />
-              <div className="flex gap-2">
-                <Skeleton className="h-6 w-20 bg-secondary/50" />
-                <Skeleton className="h-6 w-24 bg-secondary/50" />
-              </div>
+              <Skeleton className="h-12 w-full bg-secondary/50" />
+              <Skeleton className="h-8 w-full bg-secondary/50" />
             </div>
           ) : (
             <ArbitrationContent scheduleText={scheduleText || undefined} />
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </ExpandableCard>
   )
 }
@@ -102,7 +100,6 @@ function useRotations(scheduleText: string | undefined, limit: number) {
   const { data } = useArbitrationStore()
   const now = useTime()
 
-  // Use store's parsed rotations if available, otherwise parse from scheduleText
   const rotations = React.useMemo(() => {
     if (data.parsedRotations.length > 0) {
       return data.parsedRotations
@@ -116,7 +113,7 @@ function useRotations(scheduleText: string | undefined, limit: number) {
       .map((r) => r.split(','))
       .map(([tsStr, code = '']) => ({
         ts: Number(tsStr) * 1000,
-        code: code.trim() || '',
+        code: code.trim(),
         label: undefined,
         meta: undefined,
       }))
@@ -129,21 +126,21 @@ function useRotations(scheduleText: string | undefined, limit: number) {
 
   const result = useQuery({
     queryKey: ['arbitration-labels', current, upcoming],
-    enabled: !!current || upcoming.length > 0,
+    enabled: Boolean(current) || upcoming.length > 0,
     staleTime: 300_000,
     queryFn: async () => {
       let line = ''
 
       if (current) {
-        const { label, meta } =
+        const resolved =
           current.label && current.meta
-            ? current
+            ? { label: current.label, meta: current.meta }
             : await getCachedNodeResolution(current.code)
 
         line = formatArbitrationLine(
-          meta?.type,
-          meta?.enemy,
-          label ?? current.code,
+          resolved.meta.type,
+          resolved.meta.enemy,
+          resolved.label || current.code,
         )
       }
 
@@ -163,7 +160,8 @@ function useRotations(scheduleText: string | undefined, limit: number) {
     loading: result.isLoading,
     next: (result.data?.next ?? []).map(({ ts, label }) => ({
       label,
-      ts, eta: formatDistance(new Date(ts), now, { addSuffix: true }),
+      ts,
+      eta: formatDistance(new Date(ts), now, { addSuffix: true }),
     })),
   }
 }
@@ -177,47 +175,40 @@ const ArbitrationContent = React.memo(function ArbitrationContent({
 
   return (
     <div className="space-y-3">
-      <div className="bg-secondary/30 rounded-lg p-2 border border-border">
-        <div className="text-xl font-semibold text-foreground leading-relaxed">
-          {line || '—'}
+      <div className="rounded-md border border-void/35 bg-void/10 px-3 py-2.5">
+        <div className="font-hud text-[10px] uppercase tracking-widest text-void">
+          Active Sector
+        </div>
+        <div className="mt-0.5 text-base font-semibold text-foreground">
+          {line || 'Pending'}
         </div>
       </div>
 
-      {!!next.length && <ArbitrationRotations next={next} />}
+      {next.length > 0 && (
+        <div className="space-y-1.5">
+          <div className="font-hud text-[11px] uppercase tracking-wider text-muted-foreground">
+            Upcoming Rotations
+          </div>
+          <div className="divide-y divide-border/70">
+            {next.map((rotation) => (
+              <div
+                key={rotation.ts}
+                className="flex items-center justify-between gap-2 py-2 text-sm"
+              >
+                <span className="truncate font-medium text-foreground">
+                  {rotation.label}
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {rotation.eta}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 })
-
-function ArbitrationRotations({
-  next,
-}: {
-  next: { ts: number; label: string; eta: string }[]
-}) {
-  return (
-    <div className="space-y-1.5">
-      <div className="text-xs font-medium text-secondary-foreground uppercase tracking-wide">
-        Upcoming Rotations
-      </div>
-      <div className="space-y-1.5">
-        {next.map((rotation) => (
-          <div
-            key={rotation.ts}
-            className="flex items-center justify-between p-2 rounded-lg bg-secondary/20 border border-border/20 hover:bg-secondary/30 transition-colors"
-          >
-            <span className="text-sm text-foreground font-medium">
-              {rotation.label}
-            </span>
-            {rotation.eta && (
-              <span className="text-sm tabular-nums text-muted-foreground-md">
-                {rotation.eta}
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
 
 const ArbitrationExpanded = React.memo(function ArbitrationExpanded({
   isLoading,
@@ -228,43 +219,44 @@ const ArbitrationExpanded = React.memo(function ArbitrationExpanded({
 }) {
   const { line: current, next, loading } = useRotations(scheduleText, 12)
 
-  if (!current && !next.length)
+  if (!current && !next.length) {
     return isLoading || loading ? (
       <Skeleton className="h-24" />
     ) : (
       <p className="text-muted-foreground">No schedule available.</p>
     )
+  }
 
   return (
     <div className="space-y-4">
       {current && (
-        <div className="space-y-3">
-          <div className="text-sm font-medium text-foreground border-b border-border pb-2">
+        <div className="space-y-2">
+          <div className="font-hud text-xs font-semibold uppercase tracking-wider text-void">
             Current Arbitration
           </div>
-          <div className="border-l-2 border-primary bg-card p-5">
-            <div className="text-xl font-semibold text-foreground leading-relaxed">
+          <div className="border-l-2 border-void bg-void/10 p-4">
+            <div className="text-lg font-semibold text-foreground">
               {current}
             </div>
           </div>
         </div>
       )}
 
-      {!!next.length && (
-        <div className="space-y-3">
-          <div className="text-sm font-medium text-foreground border-b border-border pb-2">
-            Upcoming rotations
+      {next.length > 0 && (
+        <div className="space-y-2">
+          <div className="border-b border-border pb-2 font-hud text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Upcoming Rotations
           </div>
-          <div className="grid divide-y">
+          <div className="divide-y divide-border/70">
             {next.map((rotation) => (
               <div
                 key={rotation.ts}
                 className="flex items-center justify-between gap-4 py-3"
               >
-                <span className="text-sm text-foreground">
+                <span className="text-sm font-medium text-foreground">
                   {rotation.label}
                 </span>
-                <span className="text-sm tabular-nums text-muted-foreground">
+                <span className="text-xs tabular-nums text-muted-foreground">
                   {rotation.eta}
                 </span>
               </div>

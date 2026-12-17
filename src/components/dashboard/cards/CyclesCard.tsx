@@ -1,57 +1,51 @@
+import { useEffect } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearch } from '@tanstack/react-router'
+import { CyclePhaseGlyph } from '@/components/artwork/WarframeSigils'
+import { TrackerLoadError } from '@/components/TrackerPage'
+import { Badge } from '@/components/ui/badge'
+import { ExpandableCard } from '@/components/ui/expandable-card'
+import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useHydrated } from '@/hooks/use-hydrated'
+import { useTime, useTimeRemaining } from '@/hooks/use-time'
+import { fetchCycles, type Platform } from '@/lib/warframe/api'
 import { validatePlatform } from '@/lib/warframe/platform'
-import { Progress } from "@/components/ui/progress";
-import { TrackerLoadError } from "@/components/TrackerPage";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ExpandableCard } from "@/components/ui/expandable-card";
-import { useTime, useTimeRemaining } from "@/hooks/use-time";
-import { fetchCycles, Platform } from "@/lib/warframe/api";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearch } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { useHydrated } from "@/hooks/use-hydrated";
+import type { CyclesResponse } from '@/lib/warframe/types'
 
 export function CyclesCard({ full = false }: { full?: boolean }) {
-  const isClient = useHydrated();
+  const isClient = useHydrated()
 
-  // Don't render anything during SSR
   if (!isClient) {
     return (
-      <ExpandableCard inline={full} title="Open World Cycles">
-        <Card className="group hover:shadow-xl transition-all duration-300 border-border bg-gradient-to-br from-muted/50 to-card/50 backdrop-blur-sm hover:from-muted/70 hover:to-card/70 flex flex-col h-72 md:h-80 overflow-hidden">
-          <CardHeader className="px-4 border-b border-border">
-            <CardTitle className="flex items-center gap-2 text-foreground">
-              <div className="w-2 h-2 bg-primary rounded-full"></div>
-              Open World Cycles
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex-1 overflow-auto">
-            <div className="space-y-3">
-              <div className="flex gap-2">
-                <Skeleton className="h-6 w-20 bg-secondary" />
-                <Skeleton className="h-6 w-20 bg-secondary" />
-                <Skeleton className="h-6 w-24 bg-secondary" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      <ExpandableCard
+        cardId="cycles"
+        inline={full}
+        href="/cycles"
+        title="Open World Cycles"
+      >
+        <div className="space-y-3 p-4">
+          <Skeleton className="h-5 w-40 bg-secondary" />
+          <Skeleton className="h-12 w-full bg-secondary" />
+          <Skeleton className="h-12 w-full bg-secondary" />
+        </div>
       </ExpandableCard>
-    );
+    )
   }
 
-  return <CyclesCardClient full={full} />;
+  return <CyclesCardClient full={full} />
 }
 
 function CyclesCardClient({ full }: { full: boolean }) {
-  const search: {platform?: string} = useSearch({ strict: false })
+  const search: { platform?: string } = useSearch({ strict: false })
   const platform = validatePlatform(search.platform ?? null)
 
   const cycles = useQuery({
-    queryKey: ["wf", platform, "cycles"],
+    queryKey: ['wf', platform, 'cycles'],
     queryFn: () => fetchCycles(platform),
-    staleTime: 15_000, // 15 seconds - cycles change every 2.5-4 hours but need precise timing
-    refetchInterval: 15_000, // Refetch every 15 seconds for accurate countdowns
-  });
+    staleTime: 15_000,
+    refetchInterval: 15_000,
+  })
 
   if (full && cycles.isError && !cycles.data) {
     return (
@@ -59,12 +53,14 @@ function CyclesCardClient({ full }: { full: boolean }) {
         subject="world cycles"
         retry={() => void cycles.refetch()}
       />
-    );
+    )
   }
 
   return (
     <ExpandableCard
+      cardId="cycles"
       inline={full}
+      href="/cycles"
       title="Open World Cycles"
       expanded={
         <CyclesExpanded
@@ -74,29 +70,36 @@ function CyclesCardClient({ full }: { full: boolean }) {
         />
       }
     >
-      <Card className="group hover:shadow-xl transition-all duration-300 border-border bg-gradient-to-br from-muted/50 to-card/50 backdrop-blur-sm hover:from-muted/70 hover:to-card/70 flex flex-col h-72 md:h-80 overflow-hidden">
-        <CardHeader className="px-4 border-b border-border">
-          <CardTitle className="flex items-center gap-2 text-foreground">
-            <div className="w-2 h-2 bg-primary rounded-full"></div>
-            Open World Cycles
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1 overflow-auto">
+      <div className="flex flex-col">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-full bg-primary void-pulse"
+            />
+            <h4 className="font-hud text-sm font-semibold uppercase tracking-wider text-foreground">
+              Open World Cycles
+            </h4>
+          </div>
+          <span className="font-hud text-[11px] uppercase tracking-wider text-muted-foreground">
+            Horologium
+          </span>
+        </div>
+
+        <div className="p-4">
           {cycles.isLoading ? (
             <div className="space-y-3">
-              <div className="flex gap-2">
-                <Skeleton className="h-6 w-20 bg-secondary" />
-                <Skeleton className="h-6 w-20 bg-secondary" />
-                <Skeleton className="h-6 w-24 bg-secondary" />
-              </div>
+              <Skeleton className="h-12 w-full bg-secondary" />
+              <Skeleton className="h-12 w-full bg-secondary" />
+              <Skeleton className="h-12 w-full bg-secondary" />
             </div>
           ) : (
             <CyclesList data={cycles.data} platform={platform} />
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </ExpandableCard>
-  );
+  )
 }
 
 function CyclesExpanded({
@@ -104,118 +107,143 @@ function CyclesExpanded({
   data,
   platform,
 }: {
-  isLoading: boolean;
-  data?: any;
-  platform: Platform;
+  isLoading: boolean
+  data?: CyclesResponse
+  platform: Platform
 }) {
   if (isLoading) {
     return (
       <div className="space-y-3">
-        <div className="flex gap-2">
-          <Skeleton className="h-6 w-24 bg-secondary" />
-          <Skeleton className="h-6 w-24 bg-secondary" />
-          <Skeleton className="h-6 w-28 bg-secondary" />
-        </div>
+        <Skeleton className="h-14 w-full bg-secondary" />
+        <Skeleton className="h-14 w-full bg-secondary" />
       </div>
-    );
+    )
   }
 
-  return <CyclesList data={data} platform={platform} />;
+  return <CyclesList data={data} platform={platform} />
 }
 
-function CyclesList({ data, platform }: { data?: any; platform: Platform }) {
-  const qc = useQueryClient();
-  // Use the time hook for active time updates
-  const vallisTimeLeft = useTimeRemaining(data?.vallis?.expiry);
-  const cetusTimeLeft = useTimeRemaining(data?.cetus?.expiry);
-  const cambionTimeLeft = useTimeRemaining(data?.cambion?.expiry);
+function CyclesList({
+  data,
+  platform,
+}: {
+  data?: CyclesResponse
+  platform: Platform
+}) {
+  const qc = useQueryClient()
+  const vallisTimeLeft = useTimeRemaining(data?.vallis.expiry)
+  const cetusTimeLeft = useTimeRemaining(data?.cetus.expiry)
+  const cambionTimeLeft = useTimeRemaining(data?.cambion.expiry)
 
   const cycleExpired = [
     vallisTimeLeft,
     cetusTimeLeft,
     cambionTimeLeft,
-  ].includes("0m 0s");
+  ].includes('0m 0s')
 
   useEffect(() => {
     if (cycleExpired)
-      void qc.invalidateQueries({ queryKey: ["wf", platform, "cycles"] });
-  }, [cycleExpired, platform, qc]);
+      void qc.invalidateQueries({ queryKey: ['wf', platform, 'cycles'] })
+  }, [cycleExpired, platform, qc])
 
   return (
-    <div className="grid grid-cols-1 gap-3">
+    <div className="divide-y divide-border/70">
       <CycleRow
-        dotClass="bg-blue-400"
+        toneClass={
+          data?.cetus.state === 'night' ? 'text-void' : 'text-primary'
+        }
         title="Cetus (Earth)"
-        expiry={data?.cetus?.expiry}
-        state={data?.cetus?.state}
-        timeLeft={cetusTimeLeft || data?.cetus?.timeLeft}
+        expiry={data?.cetus.expiry}
+        state={data?.cetus.state}
+        timeLeft={cetusTimeLeft || data?.cetus.timeLeft}
       />
       <CycleRow
-        dotClass="bg-cyan-400"
+        toneClass={
+          data?.vallis.state === 'warm' ? 'text-steel' : 'text-void'
+        }
         title="Orb Vallis (Venus)"
-        expiry={data?.vallis?.expiry}
-        state={data?.vallis?.state}
-        timeLeft={vallisTimeLeft}
+        expiry={data?.vallis.expiry}
+        state={data?.vallis.state}
+        timeLeft={vallisTimeLeft || data?.vallis.timeLeft}
       />
       <CycleRow
-        dotClass="bg-purple-400"
+        toneClass={
+          data?.cambion.state === 'fass' ? 'text-steel' : 'text-primary'
+        }
         title="Cambion Drift (Deimos)"
-        expiry={data?.cambion?.expiry}
-        state={data?.cambion?.state}
-        timeLeft={cambionTimeLeft || data?.cambion?.timeLeft}
+        expiry={data?.cambion.expiry}
+        state={data?.cambion.state}
+        timeLeft={cambionTimeLeft || data?.cambion.timeLeft}
       />
     </div>
-  );
+  )
 }
+
+const phaseMap = new Map<string, [number, string]>([
+  ['day', [6000, 'Night']],
+  ['night', [3000, 'Day']],
+  ['warm', [400, 'Cold']],
+  ['cold', [1200, 'Warm']],
+  ['fass', [1800, 'Vome']],
+  ['vome', [1800, 'Fass']],
+])
 
 function CycleRow({
   expiry,
-  dotClass,
+  toneClass,
   title,
   state,
   timeLeft,
 }: {
-  expiry?: string;
-  dotClass: string;
-  title: string;
-  state?: string;
-  timeLeft?: string;
+  expiry?: string
+  toneClass: string
+  title: string
+  state?: string
+  timeLeft?: string
 }) {
-  const phases = new Map<string,[number,string]>(Object.entries({
-    day: [6000, "Night"],
-    night: [3000, "Day"],
-    warm: [400, "Cold"],
-    cold: [1200, "Warm"],
-    fass: [1800, "Vome"],
-    vome: [1800, "Fass"],
-  }));
-
-  const phase = state && phases.get(state);
-  const left = Date.parse(expiry ?? "") - useTime().getTime();
+  const phase = state ? phaseMap.get(state) : undefined
+  const left = Date.parse(expiry ?? '') - useTime().getTime()
 
   const progress =
     phase && Number.isFinite(left)
       ? Math.min(100, Math.max(0, 100 - left / (phase[0] * 10)))
-      : null;
+      : null
 
   return (
-    <div className="space-y-3 border-b py-4">
+    <div className="space-y-2 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 font-medium">
-          <span className={`size-2 rounded-full ${dotClass}`} />
-          {title}
+        <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <CyclePhaseGlyph
+            phase={state}
+            className={`size-4 shrink-0 ${toneClass}`}
+          />
+          <span>{title}</span>
         </h3>
-        <span className="text-sm tabular-nums text-primary">
-          {timeLeft || "—"}
-        </span>
+        <div className="flex items-center gap-2">
+          <Badge
+            variant="outline"
+            className="border-border bg-background/60 px-2 py-0 text-xs capitalize text-foreground"
+          >
+            {state || 'Unknown'}
+          </Badge>
+          <span className="text-xs font-semibold tabular-nums text-primary">
+            {timeLeft || '--'}
+          </span>
+        </div>
       </div>
       {progress !== null && (
-        <Progress aria-label={title + " phase elapsed"} value={progress} />
+        <Progress
+          aria-label={`${title} phase elapsed`}
+          value={progress}
+          className="h-1.5"
+        />
       )}
-      <div className="flex justify-between text-sm capitalize text-muted-foreground">
-        <span>{state || "Unknown"}</span>
-        {phase && <span>Next · {phase[1]}</span>}
-      </div>
+      {phase && (
+        <div className="flex justify-between text-xs text-muted-foreground">
+          <span>Active phase</span>
+          <span>Next · {phase[1]}</span>
+        </div>
+      )}
     </div>
-  );
+  )
 }

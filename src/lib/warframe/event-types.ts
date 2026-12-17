@@ -74,9 +74,14 @@ export interface Invasion {
   defenderReward?: InvasionReward
   Activation?: WarframeDate
   Expiry?: WarframeDate
+  Count?: number
+  Goal?: number
+  Completed?: boolean
   // Resolved fields (added server-side)
   resolvedNodeLabel?: string
   resolvedAttackerFaction?: string
   resolvedDefenderFaction?: string
   resolvedRewardText?: string
+  attackerRewardText?: string
+  defenderRewardText?: string
 }
